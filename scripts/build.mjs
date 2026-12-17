@@ -23,6 +23,7 @@ const head = `
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Become It">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="claude-shim.js"></script>
 `;
 const tail = `
 <script>

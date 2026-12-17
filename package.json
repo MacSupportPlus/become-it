@@ -1,0 +1,13 @@
+{
+  "name": "become-it",
+  "private": true,
+  "description": "Become It as an installable offline app",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "bundle-claude": "esbuild src/claude-shim.js --bundle --minify --format=iife --target=safari15 --legal-comments=eof --outfile=static/claude-shim.js"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
+    "esbuild": "0.28.2"
+  }
+}
