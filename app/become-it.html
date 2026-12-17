@@ -438,11 +438,13 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
     <button class="go" type="submit">Add reward</button>
    </form>
   </div>
-  <details class="card"><summary>Hero, sound and backup</summary>
+  <details class="card"><summary>Hero, sound, backup and sync</summary>
    <div class="row" style="margin-top:8px"><button type="button" id="rechar">Change class, name or look</button><button type="button" id="sndbtn"></button></div>
    <p>Your game saves on this device<span id="syncnote"></span>. Make a backup now and then.</p>
    <div class="row"><button id="bexp" type="button">Download backup</button><button id="bcopy" type="button">Copy backup</button><input id="bimp" type="file" accept=".json,application/json" hidden><button type="button" id="bimpbtn">Restore from file</button></div>
    <p id="bmsg" class="sub" style="margin-top:10px"></p>
+   <h3 style="margin:14px 0 6px">Cloud save</h3>
+   <div id="cloudbox"></div>
   </details>
  </section>
 </main>
@@ -633,7 +635,7 @@ migrate(S);
 /* ================= saving ================= */
 let docRef=null,remoteReady=false,writing=false,pending=false,wtimer;
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function commit(){checks();S.updated=Date.now();delete S.starter;saveLocal();queueRemote();render()}
+function commit(){checks();S.updated=Date.now();delete S.starter;saveLocal();queueRemote();cloudQueue();render()}
 function queueRemote(){if(!docRef||!remoteReady)return;clearTimeout(wtimer);wtimer=setTimeout(pushRemote,1200)}
 async function pushRemote(){
  if(writing){pending=true;return}
@@ -652,11 +654,113 @@ async function pushRemote(){
   docRef.onSnapshot(snap=>{
    if(snap.metadata?.fromCache&&!snap.exists)return;
    const r=snap.exists?snap.data():null;
-   if(r&&r.v&&(r.updated||0)>(S.updated||0)){S=migrate(JSON.parse(JSON.stringify(r)));saveLocal();render();$('create').classList.toggle('on',!S.char)}
+   if(r&&r.v&&(r.updated||0)>(S.updated||0)){S=migrate(JSON.parse(JSON.stringify(r)));saveLocal();render();$('create').classList.toggle('on',!S.char);cloudQueue()}
    const first=!remoteReady;remoteReady=true;
    if(first&&!S.starter&&(!r||(S.updated||0)>(r.updated||0)))pushRemote();
   },()=>{});
  }catch(e){}
+})();
+
+/* ================= cloud save (Supabase) =================
+   Keeps the Claude version and the Home Screen app on one saved game. Newest `updated` wins.
+   In Claude it goes through the Supabase connector; in the Home Screen app it calls Supabase
+   directly with the phone's sync code. The publishable key is public by design: without the
+   sync code it can read or change nothing. */
+const SB={url:'https://odwrqeicstecktezdfpt.supabase.co',key:'sb_publishable_2d1ZC5I6cg9HCqdOKr5pEw_cV-9EzTi',proj:'odwrqeicstecktezdfpt',store:'becomeit.sync'};
+const cloud={mode:'',code:'',ns:null,busy:false,again:false,timer:null,at:0,msg:'',shown:''};
+const cloudCode=()=>{try{return localStorage.getItem(SB.store)||''}catch(e){return ''}};
+function cloudCopy(){const c=JSON.parse(JSON.stringify(S));c.log=(c.log||[]).slice(0,1500);return c}
+function sqlRows(res){
+ let p=res&&res.payload;
+ if(Array.isArray(p))return p;
+ if(p&&Array.isArray(p.result))return p.result;
+ let t=typeof p==='string'?p:(p&&typeof p.result==='string')?p.result:'';
+ if(!t&&res&&Array.isArray(res.content))t=res.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+ const m=/<untrusted-data-[\w-]+>\n([\s\S]*)\n<\/untrusted-data-[\w-]+>/.exec(t);
+ try{return JSON.parse(m?m[1]:t)}catch(e){throw new Error('Unexpected answer from Supabase')}
+}
+async function cloudSql(q){return sqlRows(await cloud.ns.callTool('Supabase','execute_sql',{project_id:SB.proj,query:q}))}
+async function cloudRpc(fn,body){
+ const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const t=await r.text();
+ if(!r.ok){const e=new Error(/sync code/.test(t)?'That sync code is not right.':'Cloud save error '+r.status);e.bad=/sync code/.test(t);throw e}
+ return t?JSON.parse(t):null;
+}
+async function cloudGet(){
+ if(cloud.mode==='claude'){const rows=await cloudSql('select public.bi_get(code) as r from public.sync_secret');return rows[0]?.r||null}
+ return cloudRpc('bi_get',{code:cloud.code});
+}
+async function cloudPut(data,updated){
+ if(cloud.mode==='claude'){
+  const j=JSON.stringify(data);let tag;do tag='bi'+Math.random().toString(36).slice(2,10);while(j.includes(tag));
+  const rows=await cloudSql(`select public.bi_put(s.code, $${tag}$${j}$${tag}$::jsonb, ${Math.floor(+updated||0)}) as r from public.sync_secret s`);
+  return rows[0]?.r;
+ }
+ return cloudRpc('bi_put',{code:cloud.code,data,updated:Math.floor(+updated||0)});
+}
+async function cloudSync(manual){
+ if(!cloud.mode||(cloud.mode==='phone'&&!cloud.code))return;
+ if(cloud.busy){cloud.again=true;return}
+ if(!navigator.onLine){cloud.msg='Offline. Your game is safe on this device and will sync when you are back online.';renderCloud();return}
+ cloud.busy=true;if(manual){cloud.msg='Syncing…';renderCloud()}
+ try{
+  const r=await cloudGet();
+  if(r&&r.data&&r.data.v&&(+r.updated||0)>(S.updated||0)){
+   S=migrate(r.data);S.updated=+r.updated;saveLocal();queueRemote();render();$('create').classList.toggle('on',!S.char);
+   if(manual)toast('Pulled your newest game from the cloud');
+  }else if(!S.starter&&(!r||(S.updated||0)>(+r.updated||0))){
+   await cloudPut(cloudCopy(),S.updated);
+  }
+  cloud.at=Date.now();cloud.msg='';
+ }catch(e){
+  cloud.msg=e.bad?'That sync code is not right. Check it and connect again.':(cloud.mode==='claude'?'Cloud save could not reach Supabase. Check that the Supabase connector is on, then tap Sync now.':'Could not reach the cloud. It will try again later.');
+  if(e.bad&&cloud.mode==='phone'){cloud.code='';try{localStorage.removeItem(SB.store)}catch(x){}}
+ }
+ cloud.busy=false;renderCloud();
+ if(cloud.again){cloud.again=false;cloudSync()}
+}
+function cloudQueue(){if(!cloud.mode||(cloud.mode==='phone'&&!cloud.code))return;clearTimeout(cloud.timer);cloud.timer=setTimeout(()=>cloudSync(),2000)}
+function renderCloud(){
+ const box=$('cloudbox');if(!box)return;
+ const when=cloud.at?'Last synced '+new Date(cloud.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'.':'';
+ let h='';
+ if(cloud.mode==='claude'){
+  h=`<p class="sub" style="margin:0 0 8px">Cloud save is on. Your Home Screen app shares this game once it has the phone code.</p>
+  <div class="row"><button type="button" id="cloudnow">Sync now</button><button type="button" id="cloudshow">${cloud.shown?'Hide phone code':'Show phone code'}</button></div>`;
+  if(cloud.shown)h+=`<p style="margin:10px 0 0">Phone code: <b class="hud" style="font-size:24px;letter-spacing:2px;user-select:all">${esc(cloud.shown.match(/.{1,4}/g).join('-'))}</b> <button type="button" id="cloudcopy">Copy</button></p><p class="sub" style="margin:4px 0 0">In the Home Screen app, open Locker, then Hero, sound, backup and sync, paste this code and tap Connect. Keep it private.</p>`;
+ }else if(cloud.mode==='phone'&&cloud.code){
+  h=`<p class="sub" style="margin:0 0 8px">Cloud save is on. This app and the Claude version share one game.</p>
+  <div class="row"><button type="button" id="cloudnow">Sync now</button><button type="button" id="cloudoff">Disconnect</button></div>`;
+ }else if(cloud.mode==='phone'){
+  h=`<p class="sub" style="margin:0 0 8px">Connect to share one game with the Claude version. Get the code in Become It in Claude: Locker, then Hero, sound, backup and sync, then Show phone code.</p>
+  <label for="cloudin">Sync code</label><input id="cloudin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+  <div class="row"><button type="button" class="go" id="cloudgo">Connect</button></div>`;
+ }else h=`<p class="sub" style="margin:0">Cloud save is starting…</p>`;
+ h+=`<p class="sub" style="margin:8px 0 0" role="status">${esc(cloud.msg||when)}</p>`;
+ box.innerHTML=h;
+ const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+ on('cloudnow',()=>cloudSync(true));
+ on('cloudshow',async()=>{if(cloud.shown){cloud.shown='';renderCloud();return}try{const rows=await cloudSql('select code from public.sync_secret');cloud.shown=String(rows[0]?.code||'');if(!cloud.shown)throw 0}catch(e){cloud.msg='Could not get the code from Supabase.'}renderCloud()});
+ on('cloudcopy',async()=>{try{await navigator.clipboard.writeText(cloud.shown);toast('Phone code copied')}catch(e){toast('Copy was blocked, write the code down instead')}});
+ on('cloudoff',()=>{cloud.code='';try{localStorage.removeItem(SB.store)}catch(e){}cloud.msg='Disconnected. Your game stays on this phone.';renderCloud()});
+ on('cloudgo',async()=>{
+  const c=$('cloudin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length<12){cloud.msg='Paste the whole code first.';renderCloud();return}
+  if(!navigator.onLine){cloud.msg='Connecting needs internet.';renderCloud();return}
+  cloud.code=c;cloud.msg='Connecting…';renderCloud();
+  try{await cloudRpc('bi_get',{code:c});localStorage.setItem(SB.store,c);await cloudSync(true);if(!cloud.msg)toast('Cloud save connected')}
+  catch(e){cloud.code='';cloud.msg=e.bad?'That sync code is not right.':'Could not reach the cloud. Try again online.';renderCloud()}
+ });
+}
+(async()=>{
+ renderCloud();
+ let ns=null;try{ns=window.claude?.use?await claude.use('mcp'):null}catch(e){}
+ if(ns){cloud.ns=ns;cloud.mode='claude'}
+ else{cloud.mode='phone';cloud.code=cloudCode()}
+ renderCloud();
+ if(cloud.mode==='claude'||cloud.code)cloudSync();
+ addEventListener('online',()=>cloudSync());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-cloud.at>30000)cloudSync()});
 })();
 
 /* ================= rules ================= */
