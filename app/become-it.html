@@ -468,6 +468,10 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <p class="hud" style="font-size:20px;color:var(--gold);margin:0">EDIT MISSION</p>
  <h2 id="edith" style="font-size:30px"></h2>
  <p class="sub" id="editsub" style="margin:6px 0 12px"></p>
+ <label for="echat">Tell Claude what changed</label>
+ <div class="smart" style="margin-bottom:6px"><input id="echat" placeholder="This needs 3 days, finish by Monday…"><button type="button" class="go" id="echatgo">Do it</button></div>
+ <p class="sub" id="echatmsg" role="status" style="margin:0 0 6px"></p>
+ <div class="row" style="margin-bottom:12px"><button type="button" id="eext">Extend to next day</button></div>
  <div class="row"><div style="flex:2 1 220px"><label for="etitle">Name</label><input id="etitle"></div></div>
  <div class="row" style="margin-top:8px"><div><label for="earea">Area</label><select id="earea"></select></div><div><label for="etag">Sub-category</label><input id="etag" list="etags" placeholder="Errands, Cortana, Family…"><datalist id="etags"></datalist></div></div>
  <div class="row" style="margin-top:8px"><div><label for="esize">Size</label><select id="esize"></select></div><div style="flex:0 1 110px"><label for="emin">Minutes</label><input id="emin" type="number" min="5" step="5"></div><div style="flex:0 1 150px"><label for="eat">Do it at</label><input id="eat" type="time"></div></div>
@@ -1125,6 +1129,7 @@ function openEdit(q){editQ=q;const P=plan(),it=P.items.find(i=>i.q===q);
  $('etags').innerHTML=[...new Set(S.quests.map(x=>x.tag).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('');
  eSubs=(q.subs||[]).map(x=>({...x}));drawSubs();$('eaimsg').textContent='';
  $('eat').value=atOf(q)||'';$('emin').value=q.min;$('ealways').hidden=q.rep==='once';$('ereset').hidden=!q.atToday;
+ $('eext').hidden=q.rep!=='once';$('echat').value='';$('echatmsg').textContent='';
  $('edit').classList.add('on')}
 const closeEdit=()=>$('edit').classList.remove('on');
 $('ex').onclick=closeEdit;
@@ -1157,6 +1162,64 @@ function skipQ(q){q.skip=today();commit();const left=q.rep==='week3'?3-liftCount
 function tomorrowQ(q){if(q.rep==='once'){const old=q.day;q.day=ymd(1);delete q.at;commit();toast('Moved to tomorrow',()=>{q.day=old;commit()})}else skipQ(q)}
 $('eskip').onclick=()=>{const q=editQ;closeEdit();if(q)skipQ(q)};
 $('etom').onclick=()=>{const q=editQ;closeEdit();if(q)tomorrowQ(q)};
+/* multi-day missions: extend to more days, or tell Claude what changed */
+const baseT=t=>String(t).replace(/\s*\(day \d+( of \d+)?\)$/,'');
+function nextDay(d,work){let x=parseD(d);for(let i=0;i<30;i++){x.setDate(x.getDate()+1);const s=dstr(x);if(!work||workDay(s))return s}return dstr(x)}
+function partsOf(q){const k=q.mday||q.id;return S.quests.filter(x=>(x.mday||x.id)===k&&x.rep==='once').sort((a,b)=>(a.day||'').localeCompare(b.day||''))}
+function relabel(k){const ps=S.quests.filter(x=>x.mday===k).sort((a,b)=>(a.day||'').localeCompare(b.day||''));if(ps.length<2)return;ps.forEach((p,i)=>{p.t=`${baseT(p.t)} (day ${i+1} of ${ps.length})`;const st=p.step&&S.board.find(b=>b.id===p.step[0])?.steps.find(s=>s.id===p.step[1]);if(st)st.t=p.t})}
+function addPart(q,day,extra={}){
+ const k=q.mday||(q.mday=q.id);
+ const n={...JSON.parse(JSON.stringify(q)),id:uid(),day,done:'',logId:'',subs:[],mday:k,...extra};delete n.at;delete n.atToday;delete n.skip;delete n.started;delete n.fday;delete n.step1;
+ const b=q.step&&S.board.find(x=>x.id===q.step[0]);
+ if(b){const st={id:uid(),t:n.t,done:false};const lp=partsOf(q).filter(p=>p.step).pop()||q,i=b.steps.findIndex(s=>s.id===lp.step[1]);b.steps.splice(i<0?b.steps.length:i+1,0,st);n.step=[b.id,st.id];if(b.due&&day>b.due)b.due=day}
+ S.quests.push(n);return n}
+function extendQ(q,days=1){
+ if(q.rep!=='once')return 0;let last=partsOf(q).map(p=>p.day||today()).sort().pop()||q.day||today();if(last<today())last=today();
+ for(let i=0;i<days;i++){last=nextDay(last,q.work);addPart(q,last)}relabel(q.mday);return days}
+$('eext').onclick=()=>{const q=editQ;if(!q)return;readEdit(q);applySubs(q);closeEdit();const old=JSON.stringify({quests:S.quests,board:S.board});extendQ(q,1);commit();
+ const last=partsOf(q).pop();toast('Extended. It continues '+dayLabel(last.day),()=>{const o=JSON.parse(old);S.quests=o.quests;S.board=o.board;commit()})};
+async function chatEdit(q,text){
+ const sm=navigator.onLine?await getSample():null;
+ if(!sm){$('echatmsg').textContent=/extend|next day|another day|tomorrow too|more day/i.test(text)?'Claude needs internet, so I just extended it by a day.':'Telling Claude needs internet and Claude turned on. You can still use Extend to next day or Move to tomorrow.';if(/extend|next day|another day|tomorrow too|more day/i.test(text)){extendQ(q,1);commit()}return}
+ const parts=partsOf(q).map(p=>({id:p.id,t:p.t,day:p.day||today(),done:!!p.done,min:p.min}));
+ const days=[];for(let i=0,d=today();i<14;i++){days.push(d+(workDay(d)?'':' (off)'));d=nextDay(d,false)}
+ $('echatmsg').textContent='Claude is on it…';
+ try{
+  const r=await sm.json(`You help edit one mission in a personal planner game. Today is ${today()} (${new Date().toLocaleDateString(undefined,{weekday:'long'})}).
+Mission: ${JSON.stringify({t:baseT(q.t),minutes:q.min,repeats:q.rep,work:!!q.work,day:q.day||today(),notes:q.note||'',steps:(q.subs||[]).map(s=>s.t)})}
+Parts of this mission across days (it may already span several days): ${JSON.stringify(parts)}
+Next 14 days ("(off)" = not a work day, avoid for work tasks): ${days.join(', ')}
+The user says: ${JSON.stringify(text.slice(0,500))}
+Turn this into edits. Allowed ops:
+{"op":"extend","days":N} add N more days after the last part (one part per day, skips off days for work tasks)
+{"op":"spread_until","day":"YYYY-MM-DD"} make it run on every suitable day from today's part until that day
+{"op":"move","day":"YYYY-MM-DD"} move this part to a day
+{"op":"rename","t":"new name"}
+{"op":"minutes","min":N} minutes per day
+{"op":"time","at":"HH:MM"} do it at a time today
+{"op":"note","text":"..."} add to notes
+{"op":"add_steps","steps":["..."]}
+{"op":"done_today"} the user finished today's part
+Only use ops the user asked for. Repeating missions can only use rename, minutes, time, note, add_steps.
+Return JSON only: {"ops":[...],"reply":"one short friendly sentence saying what changed"}`,{modelTier:'quick'});
+  const old=JSON.stringify({quests:S.quests,board:S.board});let did=0;const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+  for(const o of (r.ops||[]).slice(0,8)){
+   if(o.op==='extend'&&q.rep==='once'){did+=extendQ(q,Math.max(1,Math.min(10,Math.round(+o.days||1))))}
+   else if(o.op==='spread_until'&&q.rep==='once'&&isD(o.day)){let last=partsOf(q).map(p=>p.day||today()).sort().pop()||today();if(last<today())last=today();let n=0;for(let d=nextDay(last,q.work);d<=o.day&&n<20;d=nextDay(d,q.work)){addPart(q,d);n++}relabel(q.mday);did+=n}
+   else if(o.op==='move'&&q.rep==='once'&&isD(o.day)){q.day=o.day;delete q.at;if(q.mday)relabel(q.mday);did++}
+   else if(o.op==='rename'&&o.t){const nt=String(o.t).slice(0,120);for(const p of q.mday?S.quests.filter(x=>x.mday===q.mday):[q])p.t=nt;if(q.mday)relabel(q.mday);did++}
+   else if(o.op==='minutes'&&+o.min>0){for(const p of q.mday?S.quests.filter(x=>x.mday===q.mday&&!x.done):[q])p.min=Math.max(5,Math.round(+o.min));did++}
+   else if(o.op==='time'&&/^\d{1,2}:\d{2}$/.test(o.at||'')){const at=o.at.padStart(5,'0');if(q.rep==='once')q.at=at;else q.atToday={day:today(),at};did++}
+   else if(o.op==='note'&&o.text){q.note=((q.note?q.note+'\n':'')+String(o.text)).slice(0,1000);did++}
+   else if(o.op==='add_steps'&&Array.isArray(o.steps)){q.subs=q.subs||[];for(const t of o.steps.slice(0,8))q.subs.push({id:uid(),t:String(t).slice(0,120),done:false});did++}
+   else if(o.op==='done_today'&&!isDone(q)){closeEdit();commit();completeQuest(q);did++}
+  }
+  if(!did){$('echatmsg').textContent=(r.reply?r.reply+' ':'')+'Nothing changed.';return}
+  closeEdit();commit();toast(String(r.reply||'Done').slice(0,160),()=>{const o=JSON.parse(old);S.quests=o.quests;S.board=o.board;commit()});
+ }catch(e){$('echatmsg').textContent='Couldn’t reach Claude. Try again, or use Extend to next day.'}
+}
+$('echatgo').onclick=()=>{const q=editQ,t=$('echat').value.trim();if(!q)return;if(!t){$('echat').focus();return}readEdit(q);applySubs(q);chatEdit(q,t)};
+$('echat').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('echatgo').click()}};
 $('edel').onclick=()=>{const q=editQ;closeEdit();if(q)delQuest(q)};
 
 /* feelings check-in */
