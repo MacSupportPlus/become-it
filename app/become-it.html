@@ -177,7 +177,7 @@ section.view.on{display:block}
 #toast button{min-height:32px;padding:0 10px;background:var(--coral);color:#fff}
 .pop{position:fixed;z-index:45;pointer-events:none;font-family:Teko;font-weight:600;font-size:34px;color:var(--gold);text-shadow:0 2px 0 #000;animation:up 1.1s ease-out forwards}
 @keyframes up{0%{opacity:0;transform:translate(-50%,0) scale(.7)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-80px)}}
-.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(3,10,10,.82);z-index:50;padding:16px;overflow:auto}
+.modal{position:fixed;inset:0;display:none;align-items:start;justify-items:center;background:rgba(3,10,10,.82);z-index:50;padding:16px;overflow:auto}
 .modal.on{display:grid}
 .modal>div{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:22px;max-width:580px;width:100%;animation:pop .45s}
 #promo>div{text-align:center;max-width:380px;border-color:var(--gold)}
@@ -462,12 +462,22 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <div id="levelsbody"></div>
 </div></div>
 <div class="modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edith"><div>
- <p class="hud" style="font-size:20px;color:var(--gold);margin:0">CHANGE PLANS</p>
- <h2 id="edith" style="font-size:34px"></h2>
+ <p class="hud" style="font-size:20px;color:var(--gold);margin:0">EDIT MISSION</p>
+ <h2 id="edith" style="font-size:30px"></h2>
  <p class="sub" id="editsub" style="margin:6px 0 12px"></p>
- <div class="row"><div style="flex:0 1 150px"><label for="eat">Do it at</label><input id="eat" type="time"></div><div style="flex:0 1 110px"><label for="emin">Minutes</label><input id="emin" type="number" min="5" step="5"></div><button class="go" type="button" id="esave">Save for today</button></div>
+ <div class="row"><div style="flex:2 1 220px"><label for="etitle">Name</label><input id="etitle"></div></div>
+ <div class="row" style="margin-top:8px"><div><label for="earea">Area</label><select id="earea"></select></div><div><label for="etag">Sub-category</label><input id="etag" list="etags" placeholder="Errands, Cortana, Family…"><datalist id="etags"></datalist></div></div>
+ <div class="row" style="margin-top:8px"><div><label for="esize">Size</label><select id="esize"></select></div><div style="flex:0 1 110px"><label for="emin">Minutes</label><input id="emin" type="number" min="5" step="5"></div><div style="flex:0 1 150px"><label for="eat">Do it at</label><input id="eat" type="time"></div></div>
+ <div class="row" style="margin-top:8px"><div><label for="erep">Repeats</label><select id="erep"><option value="once">Once</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="week3">3 times a week</option></select></div><div style="flex:0 1 auto"><label for="ework">Work task</label><input id="ework" type="checkbox"></div></div>
+ <label for="enote" style="margin-top:8px">Notes</label><textarea id="enote" style="min-height:60px"></textarea>
+ <h3 style="margin:14px 0 6px;font-size:22px">Steps</h3>
+ <div id="esubs"></div>
+ <div class="smart" style="margin-top:6px"><label for="esubnew" hidden>New step</label><input id="esubnew" placeholder="Add a step"><button type="button" id="esubadd">Add</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" id="eai">Re-score XP with AI</button><button type="button" id="eaisteps">Break into steps with AI</button></div>
+ <p class="sub" id="eaimsg" style="margin:6px 0 0"></p>
+ <div class="row" style="margin-top:12px"><button class="go" type="button" id="esave">Save</button></div>
  <div class="row" style="margin-top:10px"><button type="button" id="eauto">Let the plan pick a time</button><button type="button" id="eskip">Skip today</button><button type="button" id="etom">Move to tomorrow</button></div>
- <div class="row" style="margin-top:10px"><button type="button" id="ealways" hidden>Use this time every day</button><button type="button" id="edel">Delete mission</button><button type="button" id="ex">Close</button></div>
+ <div class="row" style="margin-top:10px"><button type="button" id="ealways" hidden>Use this time every day</button><button type="button" id="ereset" hidden>Clear today’s time</button><button type="button" id="edel">Delete mission</button><button type="button" id="ex">Close</button></div>
 </div></div>
 <div class="modal" id="after" role="dialog" aria-modal="true" aria-labelledby="afterh"><div>
  <p class="hud" style="font-size:20px;color:var(--ok);margin:0">YOU DID IT</p>
@@ -980,9 +990,9 @@ function renderHome(){
  qs.sort((a,b)=>isDone(a)-isDone(b)||(b.id===pid)-(a.id===pid)||(when[a.id]??9999)-(when[b.id]??9999));
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
-  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${AN[q.area]||''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
+  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
   ${!dn&&!(q.fday===today()&&q.started)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<span class="xp">+${q.xp*(p?2:1)}</span>
-  <button class="x" data-act="edit" aria-label="Change plans for ${esc(q.t)}" style="font-size:18px">⋯</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}">×</button></li>`}).join('');
+  <button class="x" data-act="edit" aria-label="Edit ${esc(q.t)}" style="font-size:18px">✎</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}">×</button></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
  $('wisdom').innerHTML=`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none">${ICON.inventor}</svg><div><b>Wisdom card: ${esc(wis[0])}</b><p>${esc(wis[1])}</p></div>`;
  const rd=S.streak.last===today(),xpT=L.reduce((a,e)=>a+Math.max(0,e.xp),0);
@@ -996,17 +1006,47 @@ function completeQuest(q){
  q.done=today();q.logId=e2.id;if(q.rep==='week3'){q.wdone=[...(q.wdone||[]).filter(d=>d!==today()&&d>=ymd(-14)),today()]}if(brave)setTimeout(()=>askAfter(q,e2),900);if(q.step){const st=S.board.find(b=>b.id===q.step[0])?.steps.find(x=>x.id===q.step[1]);if(st)st.done=true}sfx(p||q.xp>=100?'big':'');loot();commit();toast('Mission complete',()=>{if(isDone(q))completeQuest(q)});
 }
 function delQuest(q){const i=S.quests.indexOf(q);S.quests.splice(i,1);commit();toast('Mission removed',()=>{S.quests.splice(i,0,q);commit()})}
-$('qlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('.q').dataset.id);if(!q)return;b.dataset.act==='del'?delQuest(q):b.dataset.act==='start'?openFeel(q):b.dataset.act==='edit'?openEdit(q):completeQuest(q)};
-let editQ=null;
+$('qlist').onclick=e=>{if(!e.target.closest('button')&&e.target.closest('.t')){const q=S.quests.find(x=>x.id===e.target.closest('.q').dataset.id);if(q){openEdit(q);return}}const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('.q').dataset.id);if(!q)return;b.dataset.act==='del'?delQuest(q):b.dataset.act==='start'?openFeel(q):b.dataset.act==='edit'?openEdit(q):completeQuest(q)};
+let editQ=null,eSubs=[];
+$('earea').innerHTML=AREAS.map(a=>`<option value="${a.id}">${a.n} · ${a.m}</option>`).join('');
+$('esize').innerHTML=SIZES.map(z=>`<option value="${z[2]}">${z[1]} · ${z[2]} XP</option>`).join('');
+function drawSubs(){$('esubs').innerHTML=eSubs.length?eSubs.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><input type="checkbox" data-si="${i}" ${x.done?'checked':''} aria-label="${esc(x.t)}"><span style="flex:1;${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</span><button type="button" class="x" data-sd="${i}" aria-label="Remove step" style="min-height:36px">×</button></div>`).join(''):'<p class="empty" style="padding:0">No steps yet.</p>'}
 function openEdit(q){editQ=q;const P=plan(),it=P.items.find(i=>i.q===q);
  $('edith').textContent=q.t;
- $('editsub').textContent=(it?'Planned for '+fmtT(it.s)+'.':P.nofit.includes(q)?'Not fitting in today’s plan.':'')+(q.rep==='week3'?` ${liftCount(q)} of 3 lifts done this week.`:'');
- $('eat').value=atOf(q)||(it?hhmm(it.s):'');$('emin').value=q.min;$('ealways').hidden=q.rep==='once';
+ $('editsub').textContent=(it?'Planned for '+fmtT(it.s)+'.':P.nofit.includes(q)?'Not fitting in today’s plan.':'')+(q.rep==='week3'?` ${liftCount(q)} of 3 done this week.`:'');
+ $('etitle').value=q.t;$('earea').value=q.area;$('etag').value=q.tag||'';$('enote').value=q.note||'';
+ if(![...$('esize').options].some(o=>+o.value===q.xp))$('esize').insertAdjacentHTML('beforeend',`<option value="${q.xp}">Custom · ${q.xp} XP</option>`);$('esize').value=q.xp;
+ $('erep').value=q.rep;$('ework').checked=!!q.work;
+ $('etags').innerHTML=[...new Set(S.quests.map(x=>x.tag).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('');
+ eSubs=(q.subs||[]).map(x=>({...x}));drawSubs();$('eaimsg').textContent='';
+ $('eat').value=atOf(q)||'';$('emin').value=q.min;$('ealways').hidden=q.rep==='once';$('ereset').hidden=!q.atToday;
  $('edit').classList.add('on')}
 const closeEdit=()=>$('edit').classList.remove('on');
 $('ex').onclick=closeEdit;
-$('esave').onclick=()=>{const q=editQ;if(!q)return;q.min=Math.max(5,+$('emin').value||q.min);const a=$('eat').value;if(a){if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a}}closeEdit();commit();toast(a?'Moved to '+fmtT(toMin(a))+'. Plan re-built.':'Saved')};
-$('ealways').onclick=()=>{const q=editQ,a=$('eat').value;if(!q||!a)return;q.at=a;delete q.atToday;closeEdit();commit();toast('Set for '+fmtT(toMin(a))+' every day')};
+$('esubs').onclick=e=>{const el=e.target;if(el.dataset.sd!=null){eSubs.splice(+el.dataset.sd,1);drawSubs()}else if(el.dataset.si!=null){eSubs[+el.dataset.si].done=el.checked;drawSubs()}};
+$('esubadd').onclick=()=>{const t=$('esubnew').value.trim();if(!t)return;eSubs.push({id:uid(),t,done:false});$('esubnew').value='';drawSubs()};
+$('esubnew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('esubadd').click()}};
+async function aiScore(q,{steps=false,quiet=false}={}){
+ const sm=navigator.onLine?await getSample():null;if(!sm){if(!quiet)$('eaimsg').textContent='AI scoring needs internet and the Claude app.';return null}
+ if(!quiet)$('eaimsg').textContent='Claude is sizing it up…';
+ try{const r=await sm.json(`Score a to-do for a personal growth game. Task: "${q.t}". Notes: "${q.note||''}". Steps: ${JSON.stringify((q.subs||[]).map(x=>x.t))}. Work task: ${!!q.work}.
+Sizes by effort and difficulty: tiny 5 XP (<10 min, trivial), small 10 (10-20 min), medium 25 (20-60 min), big 50 (1-3 h or genuinely hard), boss 100 (very long, hard or dreaded).
+Areas: body, mind, money, people, craft (work output, building, chores, errands), vision (planning, journaling).
+Return JSON only: {"size":"tiny|small|medium|big|boss","minutes":whole minutes,"area":"...","reason":"one short sentence"${steps?',"steps":["3 to 7 short concrete steps, each starting with a verb"]':''}}`,{modelTier:'quick'});
+  return r}catch(e){if(!quiet)$('eaimsg').textContent='Couldn’t reach Claude. Try again.';return null}
+}
+function readEdit(q){q.t=$('etitle').value.trim()||q.t;q.area=$('earea').value;q.tag=$('etag').value.trim();q.note=$('enote').value.trim();q.xp=+$('esize').value||q.xp;q.min=Math.max(5,+$('emin').value||q.min);q.rep=$('erep').value;q.work=$('ework').checked;if(q.rep==='week3')q.wdone??=[];if(q.rep==='once'&&!q.day)q.day=today()}
+function applySubs(q){const before=Object.fromEntries((q.subs||[]).map(x=>[x.id,x]));
+ for(const x of eSubs){const was=before[x.id];if(x.done&&!was?.done){x.log=award(5,q.area,'Step done: '+x.t+' ('+q.t+')','sub').id}else if(!x.done&&was?.done){const en=S.log.find(y=>y.id===was.log);if(en)reverse(en);x.log=''}else if(was)x.log=was.log}
+ q.subs=eSubs.map(x=>({...x}))}
+$('eai').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitle').value.trim()||q.t,note:$('enote').value,subs:eSubs,work:$('ework').checked};const r=await aiScore(tmp);if(!r)return;
+ if(SZ[r.size]){$('esize').value=SZ[r.size]}if(+r.minutes>0)$('emin').value=Math.round(+r.minutes);if(AN[r.area])$('earea').value=r.area;$('eaimsg').textContent=`Claude: ${r.size} (${SZ[r.size]||'?'} XP), about ${r.minutes} min. ${r.reason||''} Tap Save to keep it.`};
+$('eaisteps').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitle').value.trim()||q.t,note:$('enote').value,subs:eSubs};const r=await aiScore(tmp,{steps:true});if(!r)return;
+ for(const t of (r.steps||[]).slice(0,8))if(!eSubs.some(x=>x.t===t))eSubs.push({id:uid(),t:String(t).slice(0,120),done:false});drawSubs();
+ if(SZ[r.size])$('esize').value=SZ[r.size];if(+r.minutes>0)$('emin').value=Math.round(+r.minutes);$('eaimsg').textContent=`Added ${(r.steps||[]).length} steps and re-scored it: ${r.size}, about ${r.minutes} min. Tap Save to keep it.`};
+$('esave').onclick=()=>{const q=editQ;if(!q)return;const oldT=q.t;readEdit(q);applySubs(q);const a=$('eat').value,curAt=atOf(q)||'';if(a&&a!==curAt){if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a}}closeEdit();commit();toast('Mission saved');
+ if(q.t!==oldT&&!q.aiLocked)aiScore(q,{quiet:true}).then(r=>{if(r&&SZ[r.size]){q.xp=SZ[r.size];if(+r.minutes>0)q.min=Math.round(+r.minutes);commit();toast(`Claude re-scored it: ${r.size}, +${q.xp} XP`)}})};
+$('ereset').onclick=()=>{const q=editQ;if(!q)return;delete q.atToday;closeEdit();commit();toast('Back to its usual time')};
 $('eauto').onclick=()=>{const q=editQ;if(!q)return;q.at=q.rep==='once'?'':q.at;q.atToday={day:today(),at:''};if(q.rep==='once')delete q.atToday;closeEdit();commit();toast('The plan will pick a time')};
 function skipQ(q){q.skip=today();commit();const left=q.rep==='week3'?3-liftCount(q):0;toast(q.rep==='week3'?`Skipped tonight. ${left} lift${left===1?'':'s'} left this week, it’s back on tomorrow’s plan.`:'Skipped for today',()=>{delete q.skip;commit()})}
 function tomorrowQ(q){if(q.rep==='once'){const old=q.day;q.day=ymd(1);delete q.at;commit();toast('Moved to tomorrow',()=>{q.day=old;commit()})}else skipQ(q)}
@@ -1065,7 +1105,8 @@ function askAfter(q,e){afterE=e;$('aftersub').textContent=`You felt ${q.feel==='
 $('afterbtns').onclick=e=>{const b=e.target.closest('button');if(!b||!afterE)return;afterE.after=b.dataset.a;$('after').classList.remove('on');commit();toast(b.dataset.a==='easier'?'Remember this next time the worry shows up.':b.dataset.a==='same'?'Steady. You handled it.':'Harder, and you still did it. That counts double in real life.')};
 $('qform').onsubmit=e=>{e.preventDefault();const t=$('qt').value.trim();if(!t)return;
  S.quests.push({id:uid(),t,area:$('qarea').value,xp:SZ[$('qsize').value],min:Math.max(5,+$('qmin').value||30),at:$('qat').value||'',rep:$('qrep').value,work:$('qwork').checked,done:'',day:today()});
- $('qt').value='';$('qat').value='';commit();toast('Mission added and scheduled')};
+ $('qt').value='';$('qat').value='';commit();toast('Mission added and scheduled');
+ const nq=S.quests[S.quests.length-1];aiScore(nq,{quiet:true}).then(r=>{if(r&&SZ[r.size]&&SZ[r.size]!==nq.xp){nq.xp=SZ[r.size];if(+r.minutes>0)nq.min=Math.round(+r.minutes);commit();toast(`Claude scored “${nq.t}”: ${r.size}, +${nq.xp} XP`)}})};
 
 /* smart add + voice */
 function quickParse(text){
