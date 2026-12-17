@@ -296,11 +296,12 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   <div class="card"><ul class="tl" id="tl"></ul><div id="nofit"></div></div>
   <div class="card">
    <h3 style="margin-bottom:4px">Work board</h3>
-   <p class="sub" style="margin:0 0 10px">Your stories. Finish a step for XP, or send it to today’s plan. Moving a story to Done pays out.</p>
+   <p class="sub" style="margin:0 0 10px">Your stories. Break a big one into steps and plan each step for a day, so it can run over several days. Finish a step for XP. Moving a story to Done pays out.</p>
    <div id="board"></div>
    <form id="bform" class="row" style="margin-top:12px">
     <div style="flex:2 1 220px"><label for="bt">New story</label><input id="bt" required placeholder="Fix login timeout bug"></div>
     <div style="flex:0 1 90px"><label for="bpts">Points</label><input id="bpts" type="number" min="0" step="1" value="2"></div>
+    <div style="flex:1 1 140px"><label for="bdue">Due (optional)</label><input id="bdue" type="date"></div>
     <button type="submit">Add story</button>
    </form>
   </div>
@@ -1453,18 +1454,44 @@ Return JSON only: {"events":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM" 
 const COLS=[['back','Backlog'],['prog','In progress'],['test','Testing'],['done','Done']];
 function renderBoard(){
  $('board').innerHTML=`<div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">${COLS.map(([k,n],ci)=>`<div style="background:#0d1c1b;border-radius:12px;padding:8px"><div class="hud" style="font-size:22px;color:var(--mute);margin:2px 4px 8px">${n} · ${S.board.filter(b=>b.col===k).length}</div>${S.board.some(b=>b.col===k)?'':'<p class="empty" style="padding:0 4px 4px;font-size:14px">Nothing here</p>'}${S.board.filter(b=>b.col===k).map(b=>{const sd=b.steps.filter(x=>x.done).length;return `<div class="card" style="padding:10px;margin-bottom:8px" data-b="${esc(b.id)}"><b style="display:block;line-height:1.3">${b.boss?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(b.t)}</b><small style="color:var(--mute);font-weight:600">${b.ref?'#'+esc(b.ref)+' · ':''}${b.pts} pts${b.due?' · due '+parseD(b.due).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}${b.steps.length?' · '+sd+'/'+b.steps.length+' steps':''}</small>${b.steps.length?`<div class="mini"><i style="width:${sd/b.steps.length*100}%"></i></div>`:''}
- ${b.steps.length&&b.col!=='done'?`<details style="margin-top:4px"><summary style="min-height:36px">Steps</summary>${b.steps.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><input type="checkbox" data-step="${esc(x.id)}" ${x.done?'checked':''} aria-label="${esc(x.t)}"><span style="flex:1;font-size:14px;${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</span>${x.done?'':`<button type="button" data-send="${esc(x.id)}" style="min-height:36px;padding:0 8px;font-size:13px">Plan it</button>`}</div>`).join('')}</details>`:''}
+ ${b.col!=='done'?`<details style="margin-top:4px"${openB.has(b.id)?' open':''} data-open="1"><summary style="min-height:36px">Steps and due date</summary>
+ <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><label style="margin:0;font-size:13px" for="due-${esc(b.id)}">Due</label><input type="date" id="due-${esc(b.id)}" data-due="1" value="${esc(b.due||'')}" style="flex:1;min-height:36px;min-width:130px"></div>
+ ${b.steps.map(x=>{const pq=stepQ(b,x);return `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><input type="checkbox" data-step="${esc(x.id)}" ${x.done?'checked':''} aria-label="${esc(x.t)}"><span style="flex:1;font-size:14px;${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}${!x.done&&pq?`<small style="display:block;color:var(--gold);font-weight:700">planned ${esc(dayLabel(pq.day))}</small>`:''}</span>${x.done?'':pq?`<button type="button" data-unplan="${esc(x.id)}" style="min-height:36px;padding:0 8px;font-size:13px">Unplan</button>`:`<button type="button" data-send="${esc(x.id)}" style="min-height:36px;padding:0 8px;font-size:13px">Plan it</button>`}<button type="button" class="x" data-sdel="${esc(x.id)}" style="min-height:36px" aria-label="Delete step ${esc(x.t)}">×</button></div>`}).join('')}
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-snew="1" placeholder="Add a step" aria-label="New step for ${esc(b.t)}" style="flex:2 1 140px;min-height:36px"><input type="date" data-sday="1" aria-label="Day for the new step (optional)" style="flex:1 1 120px;min-height:36px"><button type="button" data-sadd="1" style="min-height:36px;padding:0 10px">Add step</button></div>
+ ${b.steps.some(x=>!x.done&&!stepQ(b,x))?`<button type="button" data-spread="1" style="min-height:36px;margin-top:6px;width:100%">${b.due?'Spread steps over work days until due':'Spread steps, one per work day'}</button>`:''}
+ </details>`:''}
  <div style="display:flex;gap:6px;margin-top:6px">${ci>0?`<button type="button" data-mv="-1" style="min-height:36px;padding:0 10px" aria-label="Move left">←</button>`:''}${ci<3?`<button type="button" data-mv="1" style="min-height:36px;padding:0 10px" aria-label="Move right">→</button>`:''}<span style="flex:1"></span><button type="button" class="x" data-del="1" style="min-height:36px" aria-label="Delete story">×</button></div></div>`}).join('')}</div>`).join('')}</div></div>`;
 }
+/* multi-day stories: a step can be planned for any day; it shows in that day's plan as a work mission */
+const openB=new Set();
+const stepQ=(b,st)=>S.quests.find(q=>q.step&&q.step[0]===b.id&&q.step[1]===st.id&&!q.done);
+const dayLabel=d=>d===today()?'today':d===ymd(1)?'tomorrow':parseD(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const workDay=d=>{const w=S.work?.days?.[parseD(d).getDay()];return (!w||w.on)&&!S.off.includes(d)};
+function planStep(b,st,day){const q=stepQ(b,st);if(q){q.day=day;delete q.at;return q}const n={id:uid(),t:st.t,area:'craft',xp:50,min:120,rep:'once',work:true,done:'',day,step:[b.id,st.id],tag:b.ref?'#'+b.ref:''};S.quests.push(n);return n}
+function unplanStep(b,st){const q=stepQ(b,st);if(q)S.quests.splice(S.quests.indexOf(q),1)}
+function spreadSteps(b){
+ const todo=b.steps.filter(x=>!x.done&&!stepQ(b,x));if(!todo.length)return 0;
+ const days=[];for(let i=0;days.length<60&&i<120;i++){const d=ymd(i);if(b.due&&d>b.due)break;if(workDay(d))days.push(d)}
+ if(!days.length)days.push(b.due&&b.due>=today()?b.due:today());
+ const per=b.due?Math.ceil(todo.length/days.length):1;
+ todo.forEach((st,i)=>planStep(b,st,days[Math.min(days.length-1,Math.floor(i/per))]));return todo.length;
+}
+$('board').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.open)return;const id=d.closest('[data-b]')?.dataset.b;if(!id)return;d.open?openB.add(id):openB.delete(id)},true);
+$('board').addEventListener('change',e=>{const el=e.target;if(!el.dataset.due)return;const b=S.board.find(x=>x.id===el.closest('[data-b]')?.dataset.b);if(!b)return;b.due=el.value||'';commit();toast(b.due?'Due '+dayLabel(b.due):'Due date removed')});
+$('board').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.snew){e.preventDefault();e.target.closest('[data-b]').querySelector('[data-sadd]').click()}});
 $('board').onclick=e=>{const el=e.target,card=el.closest('[data-b]');if(!card)return;const b=S.board.find(x=>x.id===card.dataset.b);if(!b)return;
- if(el.dataset.step){const st=b.steps.find(x=>x.id===el.dataset.step);st.done=el.checked;if(st.done){st.log=award(25,'craft','Work step: '+st.t,'work').id;sfx('')}else{const en=S.log.find(x=>x.id===st.log);if(en)reverse(en)}commit();return}
- if(el.dataset.send){const st=b.steps.find(x=>x.id===el.dataset.send);S.quests.push({id:uid(),t:st.t,area:'craft',xp:50,min:120,rep:'once',work:true,done:'',day:today(),step:[b.id,st.id]});commit();toast('Added to today’s plan as a work mission');return}
+ if(el.dataset.sadd){const inp=card.querySelector('[data-snew]'),t=inp.value.trim();if(!t){inp.focus();return}const day=card.querySelector('[data-sday]').value;const st={id:uid(),t,done:false};b.steps.push(st);openB.add(b.id);if(day)planStep(b,st,day);commit();toast(day?'Step added and planned for '+dayLabel(day):'Step added');setTimeout(()=>card.isConnected||document.querySelector(`[data-b="${b.id}"] [data-snew]`)?.focus(),0);return}
+ if(el.dataset.sdel){const i=b.steps.findIndex(x=>x.id===el.dataset.sdel);if(i<0)return;const st=b.steps[i],q=stepQ(b,st);unplanStep(b,st);b.steps.splice(i,1);commit();toast('Step deleted',()=>{b.steps.splice(i,0,st);if(q)S.quests.push(q);commit()});return}
+ if(el.dataset.unplan){const st=b.steps.find(x=>x.id===el.dataset.unplan);unplanStep(b,st);commit();toast('Taken off the plan');return}
+ if(el.dataset.spread){const n=spreadSteps(b);commit();toast(n?`Planned ${n} step${n>1?'s':''} across your work days`:'Every step is already planned');return}
+ if(el.dataset.step){const st=b.steps.find(x=>x.id===el.dataset.step);st.done=el.checked;if(st.done)unplanStep(b,st);if(st.done){st.log=award(25,'craft','Work step: '+st.t,'work').id;sfx('')}else{const en=S.log.find(x=>x.id===st.log);if(en)reverse(en)}commit();return}
+ if(el.dataset.send){const st=b.steps.find(x=>x.id===el.dataset.send);planStep(b,st,today());commit();toast('Added to today’s plan as a work mission');return}
  if(el.dataset.mv){const ci=COLS.findIndex(c=>c[0]===b.col),ni=ci+ +el.dataset.mv;b.col=COLS[ni][0];
   if(b.col==='done'&&!b.paid){b.paid=award(b.boss?150:Math.max(25,b.pts*15),'craft','Story done: '+b.t,'work').id;sfx('big');if(b.boss)toast('Boss story beaten!')}
   else if(ci===3&&b.paid){const en=S.log.find(x=>x.id===b.paid);if(en)reverse(en);b.paid=''}
   commit();return}
- if(el.dataset.del){const i=S.board.indexOf(b);S.board.splice(i,1);commit();toast('Story deleted',()=>{S.board.splice(i,0,b);commit()})}};
-$('bform').onsubmit=e=>{e.preventDefault();const t=$('bt').value.trim();if(!t)return;const pts=Math.max(0,+$('bpts').value||0);S.board.push({id:uid(),t,pts,col:'back',boss:pts>=8,steps:[]});$('bt').value='';commit()};
+ if(el.dataset.del){const i=S.board.indexOf(b),qs=S.quests.filter(q=>q.step&&q.step[0]===b.id&&!q.done);S.quests=S.quests.filter(q=>!qs.includes(q));S.board.splice(i,1);commit();toast('Story deleted',()=>{S.board.splice(i,0,b);S.quests.push(...qs);commit()})}};
+$('bform').onsubmit=e=>{e.preventDefault();const t=$('bt').value.trim();if(!t)return;const pts=Math.max(0,+$('bpts').value||0);const nb={id:uid(),t,pts,col:'back',boss:pts>=8,steps:[],due:$('bdue').value||''};S.board.push(nb);openB.add(nb.id);$('bt').value='';$('bdue').value='';commit();toast('Story added. Open Steps and due date to break it into days')};
 
 /* team */
 function renderTeam(){
