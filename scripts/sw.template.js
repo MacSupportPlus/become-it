@@ -4,7 +4,7 @@ const CACHE = 'becomeit-' + VERSION;
 const FILES = __FILES__;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -15,7 +15,7 @@ self.addEventListener('activate', e => {
   );
 });
 
-// The page itself: try the internet first (to get updates), fall back to the saved copy
+// The page itself: try the internet first (to get updates, skipping the browser's 10-minute cache), fall back to the saved copy
 // after 3 seconds or when offline. Everything else: saved copy first.
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match('./', { ignoreSearch: true });
-      const net = fetch(req).then(r => { if (r.ok) cache.put('./', r.clone()); return r; });
+      const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) cache.put('./', r.clone()); return r; });
       if (!cached) return net;
       const timeout = new Promise(res => setTimeout(() => res(cached), 3000));
       return Promise.race([net.catch(() => cached), timeout]);
