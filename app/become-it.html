@@ -222,6 +222,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    </div>
    <div class="bar" role="progressbar" aria-label="Progress to next level"><i id="xpbar" style="width:0"></i></div>
    <div class="barlbl" id="xplbl"></div>
+   <button type="button" id="lvlbtn" style="min-height:36px;margin:-4px 0 12px;background:rgba(0,0,0,.25);color:#fff;font-size:14px">See all levels and ranks</button>
    <a class="season" href="#locker"><div class="top"><span id="seasonname">Season</span><span id="seasontier">Tier 0 / 30</span></div><div class="bar"><i id="seasonbar" style="width:0"></i></div><div class="barlbl" style="margin:0" id="seasonnext"></div></a>
   </div>
  </div>
@@ -454,6 +455,11 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <h2 id="feelh" style="font-size:34px"></h2>
  <div id="feelbody"></div>
  <div class="row" style="margin-top:10px"><button type="button" id="feelx">Not now</button></div>
+</div></div>
+<div class="modal" id="levels" role="dialog" aria-modal="true" aria-labelledby="levelsh"><div style="max-height:88vh;overflow:auto">
+ <div class="row" style="align-items:center"><h2 id="levelsh" style="flex:1 1 auto">Levels and ranks</h2><button type="button" id="levelsx" style="flex:0 0 auto">Close</button></div>
+ <p class="sub" style="margin:6px 0 12px">Every level takes a bit more XP than the last. A new rank comes with a promotion and a big surprise reward. XP is never lost.</p>
+ <div id="levelsbody"></div>
 </div></div>
 <div class="modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edith"><div>
  <p class="hud" style="font-size:20px;color:var(--gold);margin:0">CHANGE PLANS</p>
@@ -1240,6 +1246,20 @@ $('tform').onsubmit=e=>{e.preventDefault();const name=$('tname').value.trim();if
 $('tlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=S.ratings.find(x=>x.id===b.closest('.rw').dataset.t);if(!r)return;
  if(b.dataset.td){const i=S.ratings.indexOf(r);S.ratings.splice(i,1);commit();toast('Rating deleted',()=>{S.ratings.splice(i,0,r);commit()});return}
  tEdit=r.id;$('tcat').value=r.cat;$('tname').value=r.name;$('tnote').value=r.note||'';tRate=r.r;$('tsave').textContent='Update';drawStars();$('taste').scrollIntoView({behavior:'smooth',block:'start'})};
+
+/* levels screen */
+function renderLevels(){
+ const L=lvlOf(S.xp),max=Math.max(55,L+10);let h='',last=-1;
+ const unlock={5:'Large blessing',10:'Large blessing',20:'Large blessing',30:'Large blessing',40:'Large blessing',50:'Large blessing'};
+ for(let l=1;l<=max;l++){const r=rankOf(l),nr=r.t!==last;last=r.t;
+  if(nr)h+=`<div style="display:flex;align-items:center;gap:10px;margin:16px 0 6px"><svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">${insignia(l)}</svg><b class="hud" style="font-size:28px;color:${RCOL[r.t]}">${r.name}</b><span class="sub" style="margin:0">from level ${l}</span></div>`;
+  const need=lvlBase(l),cur=l===L,done=l<L;
+  h+=`<div class="rw" style="padding:6px 8px;border-radius:10px;${cur?'background:var(--panel2);outline:2px solid var(--gold)':''}${done?';opacity:.6':''}"><b class="hud" style="font-size:24px;min-width:3.2em">Lv ${l}</b><span class="t" style="font-weight:600">${need.toLocaleString()} XP${cur?` · <b style="color:var(--gold)">you are here (${S.xp.toLocaleString()} XP)</b>`:done?' · done':` · ${(need-S.xp).toLocaleString()} to go`}${unlock[l]?`<small style="display:block;color:var(--gold);font-weight:800">Promotion + ${unlock[l]}</small>`:''}</span></div>`}
+ const areas=AREAS.map(a=>{const x=S.areas[a.id]||0,al=alvl(x);return `<div class="rw"><span class="t">${a.m} <span class="sub" style="margin:0">(${a.n})</span></span><span>Level ${al} · next at ${abase(al+1).toLocaleString()} XP</span></div>`}).join('');
+ $('levelsbody').innerHTML=h+`<h3 style="margin:22px 0 4px">Mentor levels</h3><p class="sub" style="margin:0 0 6px">Each life area levels on its own and the mentor evolves at levels 5 and 10.</p>${areas}`;
+}
+$('lvlbtn').onclick=()=>{renderLevels();$('levels').classList.add('on');setTimeout(()=>{const c=[...$('levelsbody').querySelectorAll('.rw')].find(x=>x.textContent.includes('you are here'));c?.scrollIntoView({block:'center'})},50)};
+$('levelsx').onclick=()=>$('levels').classList.remove('on');
 
 /* calendar */
 function renderCal(){
