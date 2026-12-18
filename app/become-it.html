@@ -558,12 +558,14 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <label for="tmodat">Start at</label><input id="tmodat" type="time">
  <div class="row" style="margin-top:12px"><button class="go" type="button" id="tmodsave">Pin it here</button><button type="button" id="tmodauto">Let the plan pick</button><button type="button" id="tmodx">Cancel</button></div>
 </div></div>
-<div class="modal" id="ltmod" role="dialog" aria-modal="true" aria-labelledby="lth"><div>
- <p class="hud" style="font-size:20px;color:var(--gold);margin:0">HOW LONG DID IT TAKE?</p>
- <h2 id="lth" style="font-size:22px"></h2>
- <div class="row" style="margin-top:10px"><div style="flex:1 1 130px"><label for="ltst">Started</label><input id="ltst" type="time"></div><div style="flex:1 1 130px"><label for="lten">Stopped</label><input id="lten" type="time"></div></div>
+<div class="modal" id="ltmod" role="dialog" aria-modal="true" aria-labelledby="lth"><div style="max-height:88vh;overflow:auto">
+ <p class="hud" style="font-size:20px;color:var(--gold);margin:0">EDIT LOG ENTRY</p>
+ <h2 id="lth" style="font-size:22px">Change anything</h2>
+ <label for="ltt">What happened</label><textarea id="ltt" style="min-height:90px"></textarea>
+ <div class="row" style="margin-top:8px"><div style="flex:1 1 150px"><label for="ltkind">Kind</label><select id="ltkind"></select></div><div style="flex:1 1 150px" id="ltareab"><label for="ltarea">Area</label><select id="ltarea"></select></div></div>
+ <div class="row" style="margin-top:8px"><div style="flex:1 1 150px"><label for="ltday">Day</label><input id="ltday" type="date"></div><div style="flex:1 1 120px"><label for="ltst">Started (optional)</label><input id="ltst" type="time"></div><div style="flex:1 1 120px"><label for="lten">Finished / at</label><input id="lten" type="time"></div></div>
  <p class="sub" id="ltmsg" style="margin:8px 0 0;font-weight:700"></p>
- <div class="row" style="margin-top:12px"><button class="go" type="button" id="ltsave">Save times</button><button type="button" id="ltclr" hidden>Clear times</button><button type="button" id="ltx">Cancel</button></div>
+ <div class="row" style="margin-top:12px"><button class="go" type="button" id="ltsave">Save</button><button type="button" id="ltclr" hidden>Clear start time</button><button type="button" id="ltdel">Delete entry</button><button type="button" id="ltx">Cancel</button></div>
 </div></div>
 <div class="modal" id="wmod" role="dialog" aria-modal="true" aria-labelledby="wmodh"><div>
  <p class="hud" style="font-size:20px;color:#9aa7ff;margin:0">WAITING ON SOMEONE</p>
@@ -1869,10 +1871,19 @@ function renderTeam(){
 const fmtClock=ts=>new Date(ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const durTxt=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 let ltE=null;
-function openLt(en){ltE=en;$('lth').textContent=en.text.slice(0,80);const st=en.st||null,e=en.en||en.ts;
- $('ltst').value=st?hhmm(new Date(st).getHours()*60+new Date(st).getMinutes()):'';$('lten').value=hhmm(new Date(e).getHours()*60+new Date(e).getMinutes());$('ltclr').hidden=!en.st;ltMsg();if(en.segs?.length>1)$('ltmsg').textContent=`${en.segs.length} work sessions, ${durTxt(segMs(en.segs))} total. Saving here replaces them with one start and stop.`;$('ltmod').classList.add('on')}
-function ltRange(){const en=ltE;const a=toMin($('ltst').value),b=toMin($('lten').value);if(a==null||b==null)return null;const d=new Date(en.en||en.ts);d.setHours(0,0,0,0);let st=d.getTime()+a*60e3,e=d.getTime()+b*60e3;if(st>=e)st-=864e5;return [st,e]}
-function ltMsg(){const r=ltE&&ltRange();$('ltmsg').textContent=r?'Took '+durTxt(r[1]-r[0])+(ltE.plan?', planned '+durTxt(ltE.plan*6e4):''):'Set both times';}
+const hmOf=ts=>{const d=new Date(ts);return hhmm(d.getHours()*60+d.getMinutes())};
+let ltOrig=null;
+function openLt(en){ltE=en;const e=en.en||en.ts;
+ $('ltt').value=en.text;
+ const kinds=[...KINDS.map(k=>[k[0],k[1]]),['read','Reading']];if(!kinds.some(k=>k[0]===en.kind))kinds.unshift([en.kind,KN[en.kind]||en.kind||'Other']);
+ $('ltkind').innerHTML=kinds.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');$('ltkind').value=en.kind;
+ $('ltarea').innerHTML='<option value="">None</option>'+AREAS.map(a=>`<option value="${a.id}">${a.n}</option>`).join('');$('ltarea').value=AN[en.area]?en.area:'';
+ $('ltday').value=dstr(new Date(e));$('ltst').value=en.st?hmOf(en.st):'';$('lten').value=hmOf(e);
+ ltOrig={day:$('ltday').value,st:$('ltst').value,en:$('lten').value};
+ $('ltclr').hidden=!en.st;ltMsg();$('ltmod').classList.add('on')}
+function ltRange(){const a=toMin($('ltst').value),b=toMin($('lten').value);if(b==null||!$('ltday').value)return null;const d=parseD($('ltday').value).getTime();const e=d+b*60e3;if(a==null)return [null,e];let st=d+a*60e3;if(st>=e)st-=864e5;return [st,e]}
+function ltMsg(){const r=ltE&&ltRange();const same=ltOrig&&$('ltday').value===ltOrig.day&&$('ltst').value===ltOrig.st&&$('lten').value===ltOrig.en;
+ $('ltmsg').textContent=!r?'Set a day and time':ltE.segs?.length>1&&same?`${ltE.segs.length} work sessions, ${durTxt(segMs(ltE.segs))} total. Changing the times replaces them with one start and stop.`:r[0]!=null?'Took '+durTxt(r[1]-r[0])+(ltE.plan?', planned '+durTxt(ltE.plan*6e4):''):'No start time, so no duration.';}
 function renderLog(){
  const q=$('lsearch').value.trim().toLowerCase(),f=$('lfilter').value,kf=$('lkf').value;
  const rows=S.log.filter(e=>(!f||e.area===f)&&(!kf||e.kind===kf)&&(!q||e.text.toLowerCase().includes(q))).slice(0,400);
@@ -1881,7 +1892,7 @@ function renderLog(){
  let last='',h='';
  for(const e of rows){const d=new Date(e.ts),ds=dstr(d);
   if(ds!==last){h+=`<div class="day">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}</div>`;last=ds}
-  h+=`<div class="entry" data-id="${esc(e.id)}"><time>${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</time><div class="e">${esc(e.text)}${e.segs?.length>1?`<br><span class="took">🕑 Worked ${durTxt(segMs(e.segs))} over ${e.segs.length} sessions${e.plan?` (planned ${durTxt(e.plan*6e4)})`:''}</span>${e.segs.map(x=>`<br><small class="seg">${dstr(new Date(x.st))!==dstr(d)?new Date(x.st).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':''}${fmtClock(x.st)} – ${fmtClock(x.en)} · ${durTxt(x.en-x.st)}</small>`).join('')}`:e.st&&e.en?`<br><span class="took">🕑 ${fmtClock(e.st)} – ${fmtClock(e.en)} · took ${durTxt(e.en-e.st)}${e.plan?` (planned ${durTxt(e.plan*6e4)})`:''}</span>`:''}<br>${KN[e.kind]?`<span class="pill">${esc(KN[e.kind])}</span> `:''}${AN[e.area]?`<span class="pill">${AN[e.area]}</span> `:''}${e.xp?`<span class="xp" style="font-size:18px">+${e.xp} XP</span>`:''} <button type="button" class="tmb" data-lt="1" aria-label="Set start and stop time">🕑 ${e.st?'Edit times':'Add times'}</button></div><button class="x" aria-label="Delete entry">×</button></div>`}
+  h+=`<div class="entry" data-id="${esc(e.id)}"><time>${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</time><div class="e">${esc(e.text)}${e.segs?.length>1?`<br><span class="took">🕑 Worked ${durTxt(segMs(e.segs))} over ${e.segs.length} sessions${e.plan?` (planned ${durTxt(e.plan*6e4)})`:''}</span>${e.segs.map(x=>`<br><small class="seg">${dstr(new Date(x.st))!==dstr(d)?new Date(x.st).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':''}${fmtClock(x.st)} – ${fmtClock(x.en)} · ${durTxt(x.en-x.st)}</small>`).join('')}`:e.st&&e.en?`<br><span class="took">🕑 ${fmtClock(e.st)} – ${fmtClock(e.en)} · took ${durTxt(e.en-e.st)}${e.plan?` (planned ${durTxt(e.plan*6e4)})`:''}</span>`:''}<br>${KN[e.kind]?`<span class="pill">${esc(KN[e.kind])}</span> `:''}${AN[e.area]?`<span class="pill">${AN[e.area]}</span> `:''}${e.xp?`<span class="xp" style="font-size:18px">+${e.xp} XP</span>`:''} <button type="button" class="tmb" data-lt="1" aria-label="Edit this entry">✎ Edit</button></div><button class="x" aria-label="Delete entry">×</button></div>`}
  $('loglist').innerHTML=h||'<p class="empty">Nothing logged yet.</p>';
 }
 $('lsearch').oninput=renderLog;$('lfilter').onchange=renderLog;$('lkf').onchange=renderLog;
@@ -2318,10 +2329,22 @@ function pinAt(q,d,hm){const was=JSON.stringify({at:q.at,atToday:q.atToday,atDay
 function openTm(q,d,s){tmQ=q;tmD=d;$('tmodh').textContent=q.t;$('tmodsub').textContent=(d===today()?'Today':dayWord(d))+`. It stays at this time when the plan rebuilds.${q.rep!=='once'?' Only for this day; it repeats at its usual time otherwise.':''}`;$('tmodat').value=hhmm(s);$('tmod').classList.add('on');setTimeout(()=>$('tmodat').focus(),50)}
 $('tmodx').onclick=()=>$('tmod').classList.remove('on');
 $('wx').onclick=()=>$('wmod').classList.remove('on');
-$('ltx').onclick=()=>$('ltmod').classList.remove('on');$('ltst').oninput=$('lten').oninput=ltMsg;
-$('ltsave').onclick=()=>{const en=ltE,r=ltE&&ltRange();if(!r){toast('Set both times');return}if(r[1]-r[0]>16*36e5){toast('That’s over 16 hours. Check the times.');return}
- const old={st:en.st,en:en.en,ts:en.ts,segs:en.segs};en.st=r[0];en.en=r[1];en.ts=r[1];delete en.segs;S.log.sort((a,b)=>b.ts-a.ts);$('ltmod').classList.remove('on');commit();toast('Took '+durTxt(r[1]-r[0]),()=>{Object.assign(en,old);if(!old.st)delete en.st;if(!old.segs)delete en.segs;S.log.sort((a,b)=>b.ts-a.ts);commit()})};
-$('ltclr').onclick=()=>{const en=ltE;if(!en)return;delete en.st;delete en.segs;$('ltmod').classList.remove('on');commit();toast('Times cleared')};
+$('ltx').onclick=()=>$('ltmod').classList.remove('on');$('ltst').oninput=$('lten').oninput=$('ltday').oninput=ltMsg;
+$('ltkind').onchange=()=>{const k=KINDS.find(x=>x[0]===$('ltkind').value);if(k&&k[4])$('ltarea').value=k[4]};
+$('ltclr').onclick=()=>{$('ltst').value='';ltMsg()};
+$('ltdel').onclick=()=>{const en=ltE;if(!en)return;$('ltmod').classList.remove('on');const b=document.querySelector(`#loglist .entry[data-id="${en.id}"] .x`);if(b)b.click();else{reverse(en);commit()}};
+$('ltsave').onclick=()=>{const en=ltE;if(!en)return;const t=$('ltt').value.trim();if(!t){toast('Write what happened');return}
+ const r=ltRange();if(!r){toast('Set a day and time');return}if(r[0]!=null&&r[1]-r[0]>16*36e5){toast('That’s over 16 hours. Check the times.');return}if(r[1]>Date.now()+6e4&&r[1]!==(en.en||en.ts)){toast('That time is in the future');return}
+ const old=JSON.parse(JSON.stringify(en));const same=$('ltday').value===ltOrig.day&&$('ltst').value===ltOrig.st&&$('lten').value===ltOrig.en;
+ /* move XP if the area changed */
+ const na=$('ltarea').value||'';if(na!==(AN[en.area]?en.area:'')&&en.xp){if(AN[en.area])S.areas[en.area]=Math.max(0,(S.areas[en.area]||0)-en.xp);if(na)S.areas[na]=(S.areas[na]||0)+en.xp}
+ if(na||AN[en.area])en.area=na||en.area;if(!na&&AN[en.area])en.area='';
+ en.text=t.slice(0,4000);en.kind=$('ltkind').value||en.kind;
+ if(!same){if(r[0]!=null){en.st=r[0];en.en=r[1]}else{delete en.st;delete en.en}delete en.segs;en.ts=r[1]}
+ /* a mission's done day follows its entry */
+ const q=S.quests.find(x=>x.logId===en.id);if(q&&q.done&&!same&&q.rep==='once')q.done=dstr(new Date(en.ts));
+ S.log.sort((a,b)=>b.ts-a.ts);$('ltmod').classList.remove('on');commit();
+ toast('Log entry updated',()=>{const i=S.log.indexOf(en);if(i>=0){if(old.area!==en.area&&en.xp){if(AN[en.area])S.areas[en.area]=Math.max(0,(S.areas[en.area]||0)-en.xp);if(AN[old.area])S.areas[old.area]=(S.areas[old.area]||0)+en.xp}for(const k of Object.keys(en))delete en[k];Object.assign(en,old);S.log.sort((a,b)=>b.ts-a.ts);commit()}})};
 $('wfu').onchange=()=>{const v=$('wfu').value;$('wfudb').hidden=v!=='pick';$('wfuatb').hidden=v==='none';if(v==='t0'){const m=Math.min(toMin(S.dayc.sleep)-30,nowMin()+120);$('wfuat').value=hhmm(Math.ceil(m/15)*15)}};
 $('wend').onclick=()=>{const q=wQ;$('wmod').classList.remove('on');if(q&&q.wait)endWait(q)};
 $('wsave').onclick=()=>{const q=wQ;if(!q)return;const v=$('wfu').value;
