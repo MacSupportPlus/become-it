@@ -950,7 +950,7 @@ function doRecap(){
 
 /* missions + scheduling */
 const dow=()=>new Date().getDay();
-function activeToday(q){const t=today();if(q.work&&q.rep!=='once'&&S.off.includes(t))return false;if(q.rep==='daily')return true;if(q.rep==='week3')return q.done===t||liftCount(q)<3;if(q.rep==='weekdays')return dow()>0&&dow()<6;return !q.day||q.day<=t&&(!q.done||q.done===t)}
+function activeToday(q){const t=today();if(q.work&&q.rep!=='once'&&S.off.includes(t))return false;if(q.rep==='daily')return true;if(q.rep==='week3')return q.done===t||liftCount(q)<3;if(q.rep==='weekdays')return dow()>0&&dow()<6;return !q.day||(q.allday?q.day===t:q.day<=t)&&(!q.done||q.done===t)}
 const liftCount=q=>(q.wdone||[]).filter(d=>d>=weekKey()&&d!==today()).length+(q.done===today()?1:0);
 const isDone=q=>q.rep==='once'?!!q.done:q.done===today();
 /* in progress: started and not finished. Once-missions stay in progress across days until done or paused; repeating ones only for the day */
@@ -1252,7 +1252,7 @@ function renderHome(){
  safe('in progress',renderInProg);
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
-  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.from?`↳ after “${esc(S.quests.find(x=>x.id===q.from)?.t||q.fromT||'a mission')}” · `:''}${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.allday?'📍 all day':q.min+' min'}${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&!inProg(q)&&q.segs?.length?` · <b style="color:var(--gold)">⏸ paused, ${durTxt(segMs(q.segs))} done so far</b>`:''}${!dn&&inProg(q)?` · <b style="color:var(--gold)">▶ in progress, started ${agoTxt(q.started)}${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
+  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.rolledFrom&&!dn?`<b style="color:var(--gold)">↻ carried over from ${dayWord(q.rolledFrom)}</b> · `:''}${q.from?`↳ after “${esc(S.quests.find(x=>x.id===q.from)?.t||q.fromT||'a mission')}” · `:''}${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.allday?'📍 all day':q.min+' min'}${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&!inProg(q)&&q.segs?.length?` · <b style="color:var(--gold)">⏸ paused, ${durTxt(segMs(q.segs))} done so far</b>`:''}${!dn&&inProg(q)?` · <b style="color:var(--gold)">▶ in progress, started ${agoTxt(q.started)}${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
   <span class="xp">+${q.xp*(p?2:1)}</span>
   <div class="qa">${dn?`<button type="button" data-act="fu" aria-label="Add a follow-up to ${esc(q.t)}">+ Follow-up</button>`:''}${!dn&&!inProg(q)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">${q.segs?.length?'Resume':'Start'}</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
@@ -1562,7 +1562,7 @@ function renderPlan(){
   if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
   if(i.k==='block')return `<li class="k-block"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.b.t)}<small>${i.e-i.s} min · until ${fmtT(i.e)}</small></span><button class="x" data-b="${esc(i.b.id)}" aria-label="Remove">×</button></li>`;
   const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${today()}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''} · +${q.xp} XP${inProg(q)?` · <b class="ipb">▶ in progress, started ${agoTxt(q.started)}</b>`:''}</small><span class="tlst">${inProg(q)?'':`<button type="button" class="startb" data-st="${esc(q.id)}">▶ Start</button>`}<button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${today()}" aria-label="Change time">🕑 Time</button></span></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
- $('nofit').innerHTML=P.nofit.length?`<p class="sub" style="margin:12px 0 4px">${P.work?'Didn’t fit today. Do them if time opens up, or they roll to tomorrow:':'Not scheduled today (day off or no room). Work missions wait for your next workday:'}</p>`+P.nofit.map(q=>`<div class="rw"><div class="t">${esc(q.t)}<small style="display:block;color:var(--mute);font-weight:600">${q.min} min · +${q.xp} XP</small></div><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></div>`).join(''):'';
+ $('nofit').innerHTML=P.nofit.length?`<p class="sub" style="margin:12px 0 4px">${P.work?'Didn’t fit today. Do them if time opens up, or they carry over (work ones to your next workday):':'Not scheduled today (day off or no room). Work missions wait for your next workday:'}</p>`+P.nofit.map(q=>`<div class="rw"><div class="t">${esc(q.t)}<small style="display:block;color:var(--mute);font-weight:600">${q.min} min · +${q.xp} XP</small></div><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></div>`).join(''):'';
  const wk=S.log.filter(e=>e.kind==='interrupt'&&dstr(new Date(e.ts))>=weekKey()).reduce((a,e)=>a+(e.mins||0),0);
  $('lostmsg').textContent=`Interruptions: ${lost} min today, ${wk} min this week. Logging one earns 5 XP.`;
  $('dwake').value=S.dayc.wake;$('dsleep').value=S.dayc.sleep;
@@ -1763,6 +1763,12 @@ function renderBoard(){
 const openB=new Set();
 const stepQ=(b,st)=>S.quests.find(q=>q.step&&q.step[0]===b.id&&q.step[1]===st.id&&!q.done);
 const dayLabel=d=>d===today()?'today':d===ymd(1)?'tomorrow':parseD(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+/* unfinished one-time missions from past days move forward: work ones to the next workday (skips weekends and days off), personal ones to today. All-day items (trips) don't roll. Work sessions, steps and notes stay. */
+function rollOver(say){const t=today(),moved=[];
+ for(const q of S.quests){if(q.rep!=='once'||q.done||!q.day||q.day>=t||q.allday||q.wait)continue;
+  const to=q.work?(workDay(t)?t:nextDay(t,true)):t;q.rolledFrom=q.rolledFrom||q.day;q.rolls=(q.rolls||0)+1;q.day=to;delete q.at;moved.push(q)}
+ if(moved.length){S.updated=Date.now();saveLocal();if(say){const w=moved.filter(q=>q.day!==t);setTimeout(()=>toast(`${moved.length} unfinished mission${moved.length>1?'s':''} carried over${w.length?`, ${w.length} work one${w.length>1?'s':''} to ${dayWord(w[0].day)}`:''}`),1200)}}
+ return moved}
 const workDay=d=>{const w=S.work?.days?.[parseD(d).getDay()];return (!w||w.on)&&!S.off.includes(d)};
 function planStep(b,st,day){const q=stepQ(b,st);if(q){q.day=day;delete q.at;return q}const n={id:uid(),t:st.t,area:'craft',xp:50,min:120,rep:'once',work:true,done:'',day,step:[b.id,st.id],tag:b.ref?'#'+b.ref:''};S.quests.push(n);return n}
 function unplanStep(b,st){const q=stepQ(b,st);if(q)S.quests.splice(S.quests.indexOf(q),1)}
@@ -2319,11 +2325,11 @@ function renderBlessCard(){const open=S.bless.filter(b=>!b.used&&(!b.until||b.un
 $('blesscard').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.bless.find(y=>y.id===b.closest('.rw').dataset.bl);if(x){x.used=true;commit();toast('Hope it was great')}};
 function safe(n,f){try{f()}catch(e){showErr(n,e)}}
 function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
-checks();route();render();
+safe('rollover',()=>rollOver(true));checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
 let lastDay=today(),lastMin=nowMin();
-setInterval(()=>{if(today()!==lastDay){lastDay=today();commit()}else if(nowMin()-lastMin>=5&&!document.activeElement?.matches('input,textarea,select')){lastMin=nowMin();renderHome();renderPlan()}},60000);
+setInterval(()=>{if(today()!==lastDay){lastDay=today();safe('rollover',()=>rollOver(true));commit()}else if(nowMin()-lastMin>=5&&!document.activeElement?.matches('input,textarea,select')){lastMin=nowMin();renderHome();renderPlan()}},60000);
 }
 </script>
 </body>
