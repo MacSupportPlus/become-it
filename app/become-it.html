@@ -325,8 +325,9 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <form id="iform" class="row">
     <div style="flex:0 1 150px"><label for="ikind">What</label><select id="ikind"><option>Meeting</option><option>Phone call</option><option>Drop-in visit</option><option>Emergency</option><option>Other</option></select></div>
     <div style="flex:2 1 180px"><label for="iwho">With who / about</label><input id="iwho" placeholder="Boss, vendor call…"></div>
-    <div style="flex:0 1 110px"><label for="imin">Minutes</label><input id="imin" type="number" min="5" step="5" value="30"></div>
     <div style="flex:0 1 150px"><label for="iwhen">Started</label><select id="iwhen"><option value="0">Just now</option><option value="-1">Already over</option><option value="1">Starting soon</option></select></div>
+    <div id="iminb" style="flex:0 1 110px"><label for="imin">Minutes</label><input id="imin" type="number" min="5" step="5" value="30"></div>
+    <div id="irange" hidden style="flex:1 1 240px"><label for="ifrom">From – to</label><div style="display:flex;gap:6px;align-items:center"><input id="ifrom" type="time" aria-label="Started at" style="flex:1"><span aria-hidden="true">–</span><input id="ito" type="time" aria-label="Ended at" style="flex:1"></div><small id="irmsg" style="color:var(--mute);font-weight:600"></small></div>
     <button class="go" type="submit">Log and re-plan</button>
    </form>
    <p class="sub" id="lostmsg" style="margin:10px 0 0"></p>
@@ -1515,17 +1516,24 @@ $('tl').onclick=$('nofit').onclick=e=>{const ed=e.target.closest('[data-edit]');
  if(b.dataset.q){const q=S.quests.find(x=>x.id===b.dataset.q);if(q)completeQuest(q)}
  if(b.dataset.st){const q=S.quests.find(x=>x.id===b.dataset.st);if(q)openFeel(q);return}
  if(b.dataset.b){const i=S.blocks.findIndex(x=>x.id===b.dataset.b);if(i>=0){const bl=S.blocks.splice(i,1)[0];commit();toast('Removed',()=>{S.blocks.push(bl);commit()})}}};
-function interrupt(kind,who,mins,when){
- const nm=nowMin();const s=when<0?nm-mins:when>0?nm+5:nm;
+function interrupt(kind,who,mins,when,at){
+ const nm=nowMin();const s=at!=null?at:when<0?nm-mins:when>0?nm+5:nm;
  const t=kind+(who?' · '+who:'');
  S.blocks.push({id:uid(),day:today(),s:Math.max(0,s),e:Math.max(0,s)+mins,t});
  S.blocks=S.blocks.filter(b=>b.day>=ymd(-7));
- const en=award(5,'people',`${t} (${mins} min)`,'interrupt');en.mins=mins;
+ const en=award(5,'people',at!=null?`${t} (${fmtT(s)}–${fmtT(s+mins)}, ${mins} min)`:`${t} (${mins} min)`,'interrupt');en.mins=mins;
  commit();toast(`${kind} logged. Your day was re-planned.`);
 }
 $('quick').innerHTML=[['Phone call',10],['Phone call',30],['Meeting',30],['Meeting',60]].map(([k,m])=>`<button type="button" data-k="${k}" data-m="${m}">${k} · ${m} min</button>`).join('');
 $('quick').onclick=e=>{const b=e.target.closest('button');if(b)interrupt(b.dataset.k,'',+b.dataset.m,0)};
-$('iform').onsubmit=e=>{e.preventDefault();interrupt($('ikind').value,$('iwho').value.trim(),Math.max(5,+$('imin').value||30),+$('iwhen').value);$('iwho').value=''};
+const irng=()=>{const a=toMin($('ifrom').value),b=toMin($('ito').value);return a==null||b==null?null:[a,b>a?b:b+1440]};
+function irShow(){const r=irng();$('irmsg').textContent=r?(r[1]-r[0])+' min'+(r[1]>1440?' (ends after midnight)':''):'Pick both times';}
+$('iwhen').onchange=()=>{const rg=$('iwhen').value==='-1';$('irange').hidden=!rg;$('iminb').hidden=rg;if(rg){const nm=nowMin(),m=Math.max(5,+$('imin').value||30);$('ito').value=hhmm(nm);$('ifrom').value=hhmm(Math.max(0,nm-m));irShow()}};
+$('ifrom').oninput=$('ito').oninput=irShow;
+$('iform').onsubmit=e=>{e.preventDefault();const k=$('ikind').value,w=$('iwho').value.trim();
+ if($('iwhen').value==='-1'){const r=irng();if(!r){toast('Pick when it started and ended');return}if(r[0]>nowMin()){toast('That start time hasn’t happened yet today');return}interrupt(k,w,Math.max(5,r[1]-r[0]),-1,r[0])}
+ else interrupt(k,w,Math.max(5,+$('imin').value||30),+$('iwhen').value);
+ $('iwho').value='';$('iwhen').value='0';$('irange').hidden=true;$('iminb').hidden=false};
 
 /* surprise rewards */
 const BLESS={small:['A post-run smoothie','An episode of your show','An hour of guilt-free gaming','A long hot bath','Make a new playlist','A fancy coffee','Ice cream or a fancy dessert','A 20-minute afternoon nap'],medium:['Order your favourite takeout','Movie night with snacks','Sleep in tomorrow','Buy a new book','Watch the game on TV with snacks','Try a new restaurant'],large:['A massage','New running socks or gear','A day trip somewhere new','A concert or game ticket']};
