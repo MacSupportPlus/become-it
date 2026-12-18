@@ -1768,7 +1768,8 @@ $('askform').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim(
 
 /* reading shelf */
 const RINT=[1,3,7,14,30];
-let rq=null,bkOpen=null;const bkAns={};
+let rq=null,bkOpen=null;const bkAns={},bkQaOpen={};
+const qaHtml=b=>{const L=b.qa||[];if(!L.length)return '';return `<details${bkQaOpen[b.id]?' open':''} data-qad="1" style="margin-top:10px"><summary>Your questions (${L.length})</summary>${[...L].reverse().map(x=>`<div data-qa="${esc(x.id)}" style="padding:8px 0;border-top:1px solid var(--line)"><small style="color:var(--mute);font-weight:700">${new Date(x.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small><div style="font-weight:700">${esc(x.q)}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(x.a)}</div><div class="row" style="margin-top:6px">${x.card?'<small style="color:var(--ok);font-weight:700;align-self:center">✓ In your quiz</small>':'<button type="button" data-qcard="1">Make it a quiz card</button>'}<button type="button" data-qdel="1">Delete</button></div></div>`).join('')}</details>`};
 const dueQs=()=>{const t=today(),out=[];for(const b of S.books)for(const q of b.qs||[])if(!q.retired&&q.due<=t)out.push([b,q]);return out};
 async function makeQs(b,sum){
  const sm=navigator.onLine?await getSample():null;if(!sm)return false;
@@ -1780,6 +1781,14 @@ Return JSON only: {"questions":[{"q":"question","choices":["4 short options"],"a
   if(!qs.length)return false;
   b.qs=b.qs||[];for(const x of qs)b.qs.push({id:uid(),sid:sum.id,q:String(x.q),choices:x.choices.map(String).slice(0,5),answer:+x.answer,explain:String(x.explain||''),box:0,due:ymd(1),n:0,ok:0});
   sum.gen=true;return true}catch(e){return false}}
+async function qaCard(b,x){
+ const sm=navigator.onLine?await getSample():null;if(!sm)return false;
+ try{const r=await sm.json(`Turn this question and answer about the book "${b.t}"${b.a?' by '+b.a:''} into ONE multiple-choice quiz question that helps the reader remember the key idea of the answer.
+Question they asked: ${JSON.stringify(x.q)}
+Answer they got: ${JSON.stringify(x.a.slice(0,2500))}
+Return JSON only: {"q":"question","choices":["4 short options"],"answer":index of the right choice 0-3,"explain":"one sentence why"}`,{modelTier:'default'});
+  if(!r||!r.q||!Array.isArray(r.choices)||r.choices.length<2||r.choices[r.answer]==null)return false;
+  b.qs=b.qs||[];b.qs.push({id:uid(),qa:x.id,q:String(r.q),choices:r.choices.map(String).slice(0,5),answer:+r.answer,explain:String(r.explain||''),box:0,due:ymd(1),n:0,ok:0});return true}catch(e){return false}}
 function renderBooks(){
  S.books??=[];const due=dueQs();
  if(!rq)$('rquiz').innerHTML=due.length?`<div class="rw" style="background:var(--panel2);border-radius:10px;padding:10px"><div class="t">${due.length} reading question${due.length>1?'s':''} due today<small style="display:block;color:var(--mute);font-weight:600">From ${[...new Set(due.map(d=>d[0].t))].map(esc).join(', ')}</small></div><button type="button" class="go" id="rqgo">Quiz me</button></div>`:'';
@@ -1790,7 +1799,7 @@ function renderBooks(){
   ${open?`<label for="bks-${esc(b.id)}" style="margin-top:10px">What did you just read? Sum it up in your own words.</label><textarea id="bks-${esc(b.id)}" style="min-height:90px" placeholder="The main idea was… It matters because… One example…"></textarea>
   <div class="row" style="margin-top:6px;align-items:end"><div style="flex:1 1 160px"><label for="bkc-${esc(b.id)}">Chapter or pages (optional)</label><input id="bkc-${esc(b.id)}" placeholder="Ch. 3"></div><button type="button" class="go" data-bsave="1">Save summary</button></div>
   ${pend?`<p class="sub" style="margin:8px 0 0">${pend} summar${pend===1?'y has':'ies have'} no quiz questions yet. <button type="button" data-bgen="1">Make questions now</button></p>`:''}
-  <label for="bka-${esc(b.id)}" style="margin-top:12px">Ask about this book</label><div class="smart"><input id="bka-${esc(b.id)}" placeholder="What did the author mean by…?"><button type="button" data-bask="1">Ask</button></div><div class="e" id="bkao-${esc(b.id)}" style="margin-top:8px;white-space:pre-wrap">${esc(bkAns[b.id]||'')}</div>
+  <label for="bka-${esc(b.id)}" style="margin-top:12px">Ask about this book</label><div class="smart"><input id="bka-${esc(b.id)}" placeholder="What did the author mean by…?"><button type="button" data-bask="1">Ask</button></div><div class="e" id="bkao-${esc(b.id)}" style="margin-top:8px;white-space:pre-wrap">${esc(bkAns[b.id]||'')}</div><div id="bkqa-${esc(b.id)}">${qaHtml(b)}</div>
   ${sums.length?`<details style="margin-top:10px"><summary>Your summaries (${sums.length})</summary>${[...sums].reverse().map(x=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--mute);font-weight:700">${new Date(x.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${x.ch?' · '+esc(x.ch):''}</small><div>${esc(x.text)}</div></div>`).join('')}</details>`:''}
   <div class="row" style="margin-top:10px">${b.done?'':'<button type="button" data-bfin="1">I finished it</button>'}<button type="button" data-bdel="1">Remove book</button></div>`:''}</div>`}).join(''):'<p class="empty">No books yet. Add the one you’re reading.</p>';
 }
@@ -1802,6 +1811,7 @@ function quizNext(){const due=dueQs();if(!due.length){rq=null;$('rquiz').innerHT
   $('rqfb').innerHTML='';const st=document.createElement('b');st.textContent=ok?(q.retired?'Correct! That one is locked in for good. ':`Correct! Back in ${RINT[q.box]} days. `):'Not quite. It comes back tomorrow. ';$('rqfb').append(st,document.createTextNode(q.explain||''));
   const nx=document.createElement('button');nx.type='button';nx.className='go';nx.textContent=dueQs().length?'Next question':'Done';nx.style.marginTop='10px';nx.style.display='block';nx.onclick=()=>{rq=null;quizNext()};$('rqfb').append(nx);commit()}}
 $('rquiz').onclick=e=>{if(e.target.id==='rqgo')quizNext()};
+$('bklist').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.qad){const k=d.closest('[data-bk]').dataset.bk;bkQaOpen[k]=d.open}},true);
 $('bkform').onsubmit=e=>{e.preventDefault();const t=$('bktitle').value.trim();if(!t)return;const b={id:uid(),t,a:$('bkauthor').value.trim(),ts:Date.now(),sums:[],qs:[],done:''};S.books.push(b);bkOpen=b.id;$('bktitle').value='';$('bkauthor').value='';award(5,'mind','Started reading: '+t,'read');commit();toast('Added to your shelf')};
 $('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.books.find(x=>x.id===btn.closest('[data-bk]').dataset.bk);if(!b)return;
  if(btn.dataset.bo){bkOpen=bkOpen===b.id?null:b.id;renderBooks();return}
@@ -1817,7 +1827,11 @@ $('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)retur
 Answer clearly in plain text (no markdown symbols), under 200 words. Connect it to their notes where you can. If the question is about parts they haven't reached, avoid big spoilers unless they ask for them. If you are not sure what the book says, say so.
 
 Question: ${q}`,{cache:false,onText:({text})=>{bkAns[b.id]=text;const o=$('bkao-'+b.id);if(o)o.textContent=text}});
+   const ans=String(bkAns[b.id]||'').trim();if(ans){b.qa=b.qa||[];b.qa.push({id:uid(),ts:Date.now(),q,a:ans});bkAns[b.id]='';out.textContent='';bkQaOpen[b.id]=true;const h=$('bkqa-'+b.id);if(h)h.innerHTML=qaHtml(b)}
    const n=S.log.filter(x=>x.kind==='read'&&x.ask&&dstr(new Date(x.ts))===today()).length;const en=award(n<5?5:0,'mind',`Asked about ${b.t}: ${q}`,'read');en.ask=1;$('bka-'+b.id).value='';S.updated=Date.now();saveLocal();queueRemote()}catch(err){out.textContent='Couldn’t get an answer. Try again.'}return}
+ if(btn.dataset.qcard||btn.dataset.qdel){const x=(b.qa||[]).find(y=>y.id===btn.closest('[data-qa]').dataset.qa);if(!x)return;
+  if(btn.dataset.qdel){const i=b.qa.indexOf(x);b.qa.splice(i,1);commit();toast('Question deleted',()=>{b.qa.splice(i,0,x);commit()});return}
+  btn.disabled=true;btn.textContent='Making card…';const ok=await qaCard(b,x);if(ok){x.card=1;commit();toast('Added to your quiz. It comes back tomorrow.')}else{btn.disabled=false;btn.textContent='Make it a quiz card';toast('Needs Claude and internet. Try again later.')}return}
  if(btn.dataset.bfin){b.done=today();award(50,'mind','Finished reading: '+b.t,'read');sfx('big');commit();toast('Book finished! +50 XP');return}
  if(btn.dataset.bdel){const i=S.books.indexOf(b);S.books.splice(i,1);commit();toast('Book removed',()=>{S.books.splice(i,0,b);commit()})}};
 
