@@ -1010,7 +1010,8 @@ const MEDALS=[
  ['critic','Critic','Rate 10 things in your Taste book',()=>(S.ratings||[]).length>=10],
  ['brave','Brave','Do 10 things you were nervous about',()=>cnt('brave')>=10]
 ];
-function checks(){
+const tomCount=()=>{const d=addD(today(),1);return S.quests.filter(q=>q.rep==='once'&&q.day===d&&!q.done).length};
+function checks(){try{if(tomCount()>=3)autoDone('s3',/plan tomorrow/i)}catch(e){}
  for(let pass=0;pass<3;pass++){
   let changed=false;
   const tb=S.trio,lw=S.liftWk;fitBonuses();if(S.trio!==tb||S.liftWk!==lw)changed=true;
@@ -1177,7 +1178,7 @@ function renderHome(){
  qs.sort((a,b)=>isDone(a)-isDone(b)||(b.id===pid)-(a.id===pid)||(when[a.id]??9999)-(when[b.id]??9999));
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
-  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
+  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
   <span class="xp">+${q.xp*(p?2:1)}</span>
   <div class="qa">${!dn&&!(q.fday===today()&&q.started)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
