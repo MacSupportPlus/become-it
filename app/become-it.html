@@ -124,6 +124,7 @@ section.view.on{display:block}
 .tl .k-block .rail{background:var(--coral)}
 .tl .k-mark .rail{background:var(--gold)}
 .tl .k-fixed .rail{background:#6fd3ff}
+.shotrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.shotrow input[type=text]{width:100%}.shotrow small{display:block;color:var(--mute);font-weight:600;margin-top:4px}
 .pin.ad{background:rgba(122,140,255,.16);border:1px solid #7a8cff;color:#cfd5ff;font-weight:800;cursor:pointer}.pin.ad small{color:var(--mute);font-weight:600}
 .tl .k-done .rail{background:var(--ok)}.tl .k-done .t s{opacity:.75}.tl .k-done .t small{color:var(--ok)!important;font-weight:700}.tl .k-done .chk{background:var(--ok);color:#0a1514;border-color:var(--ok)}#tlsum{color:var(--ok);font-weight:800;margin:4px 0 6px}
 .tl .k-mark .t{color:var(--gold);font-family:Teko;font-size:22px}
@@ -274,9 +275,11 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
     <label for="smartq" hidden>New to-dos</label>
     <input id="smartq" required placeholder="What do you need to do?" autocomplete="off">
     <button type="button" class="mic" id="mic" aria-label="Talk to add" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="button" class="mic" id="shotbtn" aria-label="Add to-dos from a screenshot" title="Add from a screenshot"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="shotfile" type="file" accept="image/*" hidden>
     <button class="go" type="submit">Add</button>
    </form>
    <p id="smartmsg" class="sub" style="margin:8px 0 0"></p>
+   <div id="shotrev" hidden></div>
    <details style="margin-top:6px"><summary>Add one by hand</summary>
     <form id="qform" class="row">
      <div style="flex:2 1 220px"><label for="qt">Mission</label><input id="qt" required placeholder="Read 20 pages"></div>
@@ -590,7 +593,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <label for="echat">Tell Claude what changed</label>
  <div class="smart" style="margin-bottom:6px"><input id="echat" placeholder="This needs 3 days, finish by Monday…"><button type="button" class="go" id="echatgo">Do it</button></div>
  <p class="sub" id="echatmsg" role="status" style="margin:0 0 6px"></p>
- <div class="row" style="margin-bottom:12px"><button type="button" id="eext">Extend to next day</button></div>
+ <div class="row" style="margin-bottom:12px"><button type="button" id="eext">Extend to next day</button><button type="button" id="eshot">📷 Update from a screenshot</button><input id="eshotfile" type="file" accept="image/*" hidden></div>
  <div class="row"><div style="flex:2 1 220px"><label for="etitle">Name</label><input id="etitle"></div></div>
  <div class="row" style="margin-top:8px"><div><label for="earea">Area</label><select id="earea"></select></div><div><label for="etag">Sub-category</label><input id="etag" list="etags" placeholder="Errands, Cortana, Family…"><datalist id="etags"></datalist></div></div>
  <div class="row" style="margin-top:8px"><div><label for="esize">Size</label><select id="esize"></select></div><div style="flex:0 1 110px"><label for="emin">Minutes</label><input id="emin" type="number" min="5" step="5"></div><div style="flex:0 1 150px"><label for="eat">Do it at</label><input id="eat" type="time"></div><div style="flex:0 1 160px" id="edaybox"><label for="eday">Day</label><input id="eday" type="date"></div></div>
@@ -1275,7 +1278,7 @@ let editQ=null,eSubs=[];
 $('earea').innerHTML=AREAS.map(a=>`<option value="${a.id}">${a.n} · ${a.m}</option>`).join('');
 $('esize').innerHTML=SIZES.map(z=>`<option value="${z[2]}">${z[1]} · ${z[2]} XP</option>`).join('');
 function drawSubs(){$('esubs').innerHTML=eSubs.length?eSubs.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><input type="checkbox" data-si="${i}" ${x.done?'checked':''} aria-label="${esc(x.t)}"><span style="flex:1;${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</span><button type="button" class="x" data-sd="${i}" aria-label="Remove step" style="min-height:36px">×</button></div>`).join(''):'<p class="empty" style="padding:0">No steps yet.</p>'}
-function openEdit(q){editQ=q;const P=plan(),it=P.items.find(i=>i.q===q);
+function openEdit(q){editQ=q;eShotWait=null;const P=plan(),it=P.items.find(i=>i.q===q);
  $('edith').textContent=q.t;
  $('editsub').textContent=(it?'Planned for '+fmtT(it.s)+'.':P.nofit.includes(q)?'Not fitting in today’s plan.':'')+(q.rep==='week3'?` ${liftCount(q)} of 3 done this week.`:'');
  $('etitle').value=q.t;$('earea').value=q.area;$('etag').value=q.tag||'';$('enote').value=q.note||'';
@@ -1309,8 +1312,28 @@ $('eai').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitl
 $('eaisteps').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitle').value.trim()||q.t,note:$('enote').value,subs:eSubs};const r=await aiScore(tmp,{steps:true});if(!r)return;
  for(const t of (r.steps||[]).slice(0,8))if(!eSubs.some(x=>x.t===t))eSubs.push({id:uid(),t:String(t).slice(0,120),done:false});drawSubs();
  if(SZ[r.size])$('esize').value=SZ[r.size];if(+r.minutes>0)$('emin').value=Math.round(+r.minutes);$('eaimsg').textContent=`Added ${(r.steps||[]).length} steps and re-scored it: ${r.size}, about ${r.minutes} min. Tap Save to keep it.`};
+let eShotWait=null;
+$('eshot').onclick=()=>$('eshotfile').click();
+$('eshotfile').onchange=async()=>{const f=$('eshotfile').files[0];$('eshotfile').value='';const q=editQ;if(!f||!q)return;const msg=$('echatmsg');const sm=await shotSample(msg);if(!sm)return;
+ msg.textContent='Claude is reading your screenshot…';
+ try{const r=await sm.json(`Someone is updating a task in their planner using a screenshot (an email, chat, ticket, text or note about it). Today is ${new Date().toDateString()} (${today()}). The next 7 days: ${days7()}.
+The task now: ${JSON.stringify({title:$('etitle').value,day:$('eday').value||q.day||today(),at:$('eat').value||null,minutes:+$('emin').value,notes:$('enote').value,steps:eSubs.map(x=>({t:x.t,done:!!x.done}))})}
+Read the screenshot and say what should change. Only include fields that the screenshot gives a reason to change.
+Return JSON only: {"title":"new title or null","note_add":"new details worth keeping (names, numbers, decisions, what was asked), 1-3 sentences, or null","date":"YYYY-MM-DD new day or deadline or null","at":"HH:MM 24h or null","minutes":number or null,"steps_add":["new steps"],"steps_done":["exact titles of existing steps that the screenshot shows are done"],"waiting_on":"name if they are now waiting on someone, else null","followup_date":"YYYY-MM-DD or null","looks_done":true if the screenshot shows the whole task is finished,"summary":"one short sentence of what changed"}`,{images:[f],modelTier:'default'});
+  const ch=[];const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');
+  if(r.title){$('etitle').value=String(r.title).slice(0,120);ch.push('title')}
+  if(r.note_add){$('enote').value=($('enote').value?$('enote').value+'\n':'')+`[${parseD(today()).toLocaleDateString(undefined,{month:'short',day:'numeric'})}] `+String(r.note_add).slice(0,600);ch.push('notes')}
+  if(isD(r.date)&&r.date>=today()&&q.rep==='once'){$('eday').value=r.date;ch.push('day: '+dayWord(r.date))}
+  if(/^\d{1,2}:\d{2}$/.test(r.at||'')){$('eat').value=r.at.padStart(5,'0');ch.push('time: '+fmtT(toMin(r.at)))}
+  if(+r.minutes>0){$('emin').value=Math.round(+r.minutes);ch.push(Math.round(+r.minutes)+' min')}
+  for(const st of (r.steps_add||[]).slice(0,10))if(st){eSubs.push({id:uid(),t:String(st).slice(0,120),done:false});ch.push('step added')}
+  for(const st of (r.steps_done||[])){const x=eSubs.find(y=>y.t.toLowerCase()===String(st).toLowerCase());if(x&&!x.done){x.done=true;ch.push('step done')}}
+  drawSubs();
+  eShotWait=r.waiting_on?{who:String(r.waiting_on).slice(0,60),fd:isD(r.followup_date)&&r.followup_date>=today()?r.followup_date:''}:null;if(eShotWait)ch.push('waiting on '+eShotWait.who);
+  msg.textContent=ch.length?`From the screenshot${r.summary?' ('+r.summary+')':''}: ${[...new Set(ch)].join(', ')}. Check the fields, then tap Save.${r.looks_done?' It also looks finished, so you can mark it done below.':''}`:`Nothing to change from that screenshot.${r.summary?' It shows: '+r.summary:''}`;
+ }catch(err){msg.textContent='Couldn’t read that screenshot. Try again.'}};
 $('ewait').onclick=()=>{const q=editQ;if(q)openWait(q)};
-$('esave').onclick=()=>{const q=editQ;if(!q)return;const oldT=q.t;readEdit(q);applySubs(q);const a=$('eat').value,curAt=atOf(q)||'';if(a&&a!==curAt){if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a}}closeEdit();commit();toast('Mission saved');
+$('esave').onclick=()=>{const q=editQ;if(!q)return;const oldT=q.t;readEdit(q);applySubs(q);if(eShotWait){setWait(q,eShotWait.who,'',eShotWait.fd,eShotWait.fd?'10:00':'');eShotWait=null}const a=$('eat').value,curAt=atOf(q)||'';if(a&&a!==curAt){if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a}}closeEdit();commit();toast('Mission saved');
  if(q.t!==oldT&&!q.aiLocked)aiScore(q,{quiet:true}).then(r=>{if(r&&SZ[r.size]){q.xp=SZ[r.size];if(+r.minutes>0)q.min=Math.round(+r.minutes);commit();toast(`Claude re-scored it: ${r.size}, +${q.xp} XP`)}})};
 $('ereset').onclick=()=>{const q=editQ;if(!q)return;delete q.atToday;closeEdit();commit();toast('Back to its usual time')};
 $('eauto').onclick=()=>{const q=editQ;if(!q)return;q.at=q.rep==='once'?'':q.at;q.atToday={day:today(),at:''};if(q.rep==='once')delete q.atToday;closeEdit();commit();toast('The plan will pick a time')};
@@ -1518,6 +1541,36 @@ Note: ${text}`,{modelTier:'quick'});
  $('smartmsg').textContent='Added: '+added.map(q=>`${q.t} (${q.day!==today()?dayWord(q.day)+', ':''}${q.at?fmtT(toMin(q.at))+', ':''}${q.min} min, +${q.xp} XP)`).join(' · ')+'. See the Plan tab for times'+(added.some(q=>q.day!==today())?', and Week or Month for later days.':'.');
  toast(`Added ${added.length} mission${added.length>1?'s':''}`,()=>{S.quests=S.quests.filter(q=>!added.includes(q));commit();$('smartmsg').textContent=''});
 };
+/* screenshots: Claude reads an image (email, Teams chat, ticket, text, calendar) into to-dos or task changes */
+async function shotSample(msgEl){if(!navigator.onLine){msgEl.textContent='Reading a screenshot needs internet.';return null}
+ const sm=await getSample();let lim=null;try{lim=sm&&await sm.limits()}catch(e){}
+ if(!sm||!lim?.images){msgEl.textContent='Reading screenshots isn’t available here. Open the app in Claude, or add Claude in Locker › Hero, sound, backup and sync.';return null}return sm}
+const days7=()=>Array.from({length:7},(_,i)=>addD(today(),i+1)).map(d=>parseD(d).toLocaleDateString('en-US',{weekday:'long'})+' '+d).join(', ');
+let shotTasks=[];
+$('shotbtn').onclick=()=>$('shotfile').click();
+$('shotfile').onchange=async()=>{const f=$('shotfile').files[0];$('shotfile').value='';if(!f)return;const msg=$('smartmsg');const sm=await shotSample(msg);if(!sm)return;
+ msg.textContent='Claude is reading your screenshot…';$('shotrev').hidden=true;
+ try{const r=await sm.json(`This is a screenshot from someone's phone (an email, chat, ticket, text message, note, flyer or calendar). Pull out the to-dos and commitments THEY need to act on, for a personal planner. Today is ${new Date().toDateString()} (${today()}). The next 7 days: ${days7()}.
+Areas: body, mind, money, people, craft (work output, chores, errands), vision (planning, goals). Sizes: tiny, small, medium, big, boss.
+Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h if a time is stated else null,"date":"YYYY-MM-DD" if a day or deadline is stated else null,"end_date":"YYYY-MM-DD only for something spanning several days else null","allday":true for whole-day things like trips or events,"note":"key details from the screenshot they will need (names, numbers, links, what was asked), 1-3 short sentences","waiting_on":"name if the item is them waiting on someone else, else null","followup_date":"YYYY-MM-DD if they should follow up, else null"}],"summary":"one short sentence on what the screenshot is"}. Leave out things that are only information with nothing to do. At most 8 tasks.`,{images:[f],modelTier:'default'});
+  shotTasks=(r.tasks||[]).filter(t=>t&&t.title).slice(0,8);
+  if(!shotTasks.length){msg.textContent='I didn’t find anything to do in that screenshot.'+(r.summary?' It looks like: '+r.summary:'');return}
+  msg.textContent=(r.summary?r.summary+' ':'')+'Check these, fix anything, then add them.';
+  const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');
+  $('shotrev').innerHTML=shotTasks.map((t,i)=>`<div class="shotrow"><input type="checkbox" data-si="${i}" checked aria-label="Add ${esc(t.title)}"><div><input type="text" data-st="${i}" value="${esc(t.title)}" aria-label="Title"><small>${isD(t.date)?dayWord(t.date)+(isD(t.end_date)?' to '+dayWord(t.end_date):''):'Today'}${t.at?' · '+fmtT(toMin(t.at)):''}${t.allday?' · all day':t.minutes?' · '+t.minutes+' min':''}${t.work?' · work':''}${t.waiting_on?' · ⏳ waiting on '+esc(t.waiting_on):''}${t.note?'<br>'+esc(t.note):''}</small></div></div>`).join('')+`<div class="row" style="margin-top:8px"><button class="go" type="button" id="shotadd">Add selected</button><button type="button" id="shotx">Cancel</button></div>`;
+  $('shotrev').hidden=false;
+ }catch(err){msg.textContent=err?.code==='rate_limited'?'Too many requests right now. Try again soon.':'Couldn’t read that screenshot. Try again.'}};
+$('shotrev').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='shotx'){$('shotrev').hidden=true;$('smartmsg').textContent='';return}
+ if(b.id!=='shotadd')return;const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');const added=[];
+ $('shotrev').querySelectorAll('[data-si]').forEach(cb=>{if(!cb.checked)return;const t=shotTasks[+cb.dataset.si];const title=($('shotrev').querySelector(`[data-st="${cb.dataset.si}"]`).value.trim()||t.title).slice(0,120);
+  const base={t:title,area:AN[t.area]?t.area:'craft',xp:SZ[t.size]||25,min:Math.min(480,Math.max(5,Math.round(+t.minutes||30))),at:/^\d{1,2}:\d{2}$/.test(t.at||'')?t.at.padStart(5,'0'):'',work:!!t.work,note:String(t.note||'').slice(0,600)};
+  const d=isD(t.date)&&t.date>=today()?t.date:today();
+  if(isD(t.end_date)&&t.end_date>d){added.push(...addRange(base,d,t.end_date,!!t.allday));return}
+  const q={id:uid(),...base,rep:'once',done:'',day:d};if(t.allday){q.allday=true;q.min=0;q.at=''}S.quests.push(q);added.push(q);
+  if(t.waiting_on){const fd=isD(t.followup_date)&&t.followup_date>=today()?t.followup_date:'';setWait(q,String(t.waiting_on).slice(0,60),'',fd,fd?'10:00':'')}});
+ $('shotrev').hidden=true;commit();$('smartmsg').textContent=added.length?'Added from your screenshot: '+[...new Set(added.map(q=>baseT(q.t)))].join(' · ')+'.':'Nothing selected.';
+ if(added.length)toast(`Added ${added.length} from the screenshot`,()=>{for(const q of added){if(q.wait)clearFu(q)}S.quests=S.quests.filter(q=>!added.includes(q));commit();$('smartmsg').textContent=''})};
 let dict=null,listening=false;
 (async()=>{if(!window.claude?.use)return;try{dict=await claude.use('dictation')}catch(e){}if(!dict)return;
  $('mic').hidden=false;$('smarthint').textContent=$('smarthint').textContent.replace('Type or talk.','Type, or tap the mic and talk.');
