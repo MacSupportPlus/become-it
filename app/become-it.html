@@ -124,6 +124,7 @@ section.view.on{display:block}
 .tl .k-block .rail{background:var(--coral)}
 .tl .k-mark .rail{background:var(--gold)}
 .tl .k-fixed .rail{background:#6fd3ff}
+.pin.ad{background:rgba(122,140,255,.16);border:1px solid #7a8cff;color:#cfd5ff;font-weight:800;cursor:pointer}.pin.ad small{color:var(--mute);font-weight:600}
 .tl .k-done .rail{background:var(--ok)}.tl .k-done .t s{opacity:.75}.tl .k-done .t small{color:var(--ok)!important;font-weight:700}.tl .k-done .chk{background:var(--ok);color:#0a1514;border-color:var(--ok)}#tlsum{color:var(--ok);font-weight:800;margin:4px 0 6px}
 .tl .k-mark .t{color:var(--gold);font-family:Teko;font-size:22px}
 .tl .t{font-weight:800}
@@ -283,6 +284,8 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
      <div><label for="qsize">Size</label><select id="qsize"></select></div>
      <div style="flex:0 1 110px"><label for="qmin">Minutes</label><input id="qmin" type="number" min="5" step="5" value="30"></div>
      <div style="flex:0 1 150px"><label for="qday">Day</label><input id="qday" type="date"></div>
+     <div style="flex:0 1 150px"><label for="quntil">Until (several days)</label><input id="quntil" type="date"></div>
+     <div style="flex:0 1 auto"><label for="qallday">All day</label><input id="qallday" type="checkbox"></div>
      <div style="flex:0 1 120px"><label for="qat">At (optional)</label><input id="qat" type="time"></div>
      <div><label for="qrep">Repeats</label><select id="qrep"><option value="once">Once</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option></select></div>
      <div style="flex:0 1 auto"><label for="qwork">Work task</label><input id="qwork" type="checkbox"></div>
@@ -996,7 +999,7 @@ function subtract(ranges,cut){
 function plan(){
  const nm=nowMin(),wake=toMin(S.dayc.wake),sleep=toMin(S.dayc.sleep),work=workToday();
  const start=Math.max(nm,wake);
- const qs=visibleQuests(),pid=prio();
+ const qs=visibleQuests().filter(q=>!q.allday),pid=prio();
  const cal=S.off.includes(today())?[]:S.cal.filter(c=>c.date===today());
  const blocks=[...todayBlocks(),...cal].map(b=>[b.s,b.e]);
  const fixed=qs.filter(q=>atOf(q)&&!isDone(q)).map(q=>[toMin(atOf(q)),toMin(atOf(q))+q.min]);
@@ -1247,7 +1250,7 @@ function renderHome(){
  safe('in progress',renderInProg);
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
-  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.from?`↳ after “${esc(S.quests.find(x=>x.id===q.from)?.t||q.fromT||'a mission')}” · `:''}${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&inProg(q)?` · <b style="color:var(--gold)">▶ in progress, started ${agoTxt(q.started)}${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
+  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.from?`↳ after “${esc(S.quests.find(x=>x.id===q.from)?.t||q.fromT||'a mission')}” · `:''}${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.allday?'📍 all day':q.min+' min'}${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&inProg(q)?` · <b style="color:var(--gold)">▶ in progress, started ${agoTxt(q.started)}${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
   <span class="xp">+${q.xp*(p?2:1)}</span>
   <div class="qa">${dn?`<button type="button" data-act="fu" aria-label="Add a follow-up to ${esc(q.t)}">+ Follow-up</button>`:''}${!dn&&!inProg(q)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
@@ -1423,11 +1426,28 @@ let afterE=null;
 function askAfter(q,e){afterE=e;$('aftersub').textContent=`You felt ${q.feel==='dread'?'dread':'nervous'} about “${q.t}” and did it anyway.`;$('after').classList.add('on')}
 $('afterbtns').onclick=e=>{const b=e.target.closest('button');if(!b||!afterE)return;afterE.after=b.dataset.a;$('after').classList.remove('on');commit();toast(b.dataset.a==='easier'?'Remember this next time the worry shows up.':b.dataset.a==='same'?'Steady. You handled it.':'Harder, and you still did it. That counts double in real life.')};
 $('qform').onsubmit=e=>{e.preventDefault();const t=$('qt').value.trim();if(!t)return;
+ {const f=$('qday').value&&$('qday').value>=today()?$('qday').value:today(),u=$('quntil').value;if(u&&u>f){const ps=addRange({t,area:$('qarea').value,xp:SZ[$('qsize').value],min:Math.max(5,+$('qmin').value||30),at:$('qat').value||'',work:$('qwork').checked},f,u,$('qallday').checked);$('qt').value='';$('qat').value='';$('qday').value='';$('quntil').value='';$('qallday').checked=false;commit();toast(`Added for ${ps.length} days, ${dayWord(f)} to ${dayWord(u)}`,()=>{S.quests=S.quests.filter(x=>!ps.includes(x));commit()});return}
+  if($('qallday').checked){S.quests.push({id:uid(),t,area:$('qarea').value,xp:SZ[$('qsize').value],min:0,allday:true,rep:'once',work:$('qwork').checked,done:'',day:f});$('qt').value='';$('qday').value='';$('qallday').checked=false;commit();toast('All-day item added for '+dayWord(f));return}}
  S.quests.push({id:uid(),t,area:$('qarea').value,xp:SZ[$('qsize').value],min:Math.max(5,+$('qmin').value||30),at:$('qat').value||'',rep:$('qrep').value,work:$('qwork').checked,done:'',day:$('qrep').value==='once'&&$('qday').value>today()?$('qday').value:today()});
  const nd=S.quests[S.quests.length-1].day;$('qt').value='';$('qat').value='';$('qday').value='';commit();toast(nd===today()?'Mission added and scheduled':'Added for '+dayWord(nd));
  const nq=S.quests[S.quests.length-1];aiScore(nq,{quiet:true}).then(r=>{if(r&&SZ[r.size]&&SZ[r.size]!==nq.xp){nq.xp=SZ[r.size];if(+r.minutes>0)nq.min=Math.round(+r.minutes);commit();toast(`Claude scored “${nq.t}”: ${r.size}, +${nq.xp} XP`)}})};
 
 /* understand "today", "tomorrow", "friday", "next tuesday", "Dec 22", "12/22", "in 3 days" (works offline) */
+/* "Dec 24-28", "Dec 24 to Dec 28", "12/24-12/28", "from Dec 24 through the 28th" */
+function parseRange(text){const T=String(text||''),MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],t0=today();let m,a,b;
+ const mk=(mo,d,yr)=>{const x=new Date(yr,mo,d);return x.getMonth()===mo?dstr(x):null};
+ const y0=parseD(t0).getFullYear(),SEP='\\s*(?:-|–|—|to|through|thru|until|till)\\s*(?:the\\s+)?';
+ if((m=T.match(new RegExp('\\b(?:from\\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?'+SEP+'(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b','i')))){const m1=MO.indexOf(m[1].toLowerCase().slice(0,3)),m2=m[3]?MO.indexOf(m[3].toLowerCase().slice(0,3)):m1;a=[m1,+m[2]];b=[m2,+m[4]]}
+ else if((m=T.match(new RegExp('\\b(?:from\\s+)?(\\d{1,2})\\/(\\d{1,2})'+SEP+'(?:(\\d{1,2})\\/)?(\\d{1,2})\\b')))){a=[+m[1]-1,+m[2]];b=[m[3]?+m[3]-1:+m[1]-1,+m[4]]}
+ if(!a)return null;
+ let from=mk(a[0],a[1],y0);if(!from)return null;if(from<addD(t0,-1))from=mk(a[0],a[1],y0+1);
+ const fy=parseD(from).getFullYear();let to=mk(b[0],b[1],fy);if(!to)return null;if(to<from)to=mk(b[0],b[1],fy+1);
+ const n=Math.round((parseD(to)-parseD(from))/864e5)+1;if(n<2||n>31)return null;
+ const clean=T.replace(m[0],' ').replace(/\s+(on|for|by|from)\s*$/i,'').replace(/\s{2,}/g,' ').trim();
+ return {from,to,n,clean}}
+/* one mission per day from..to, linked like multi-day parts. allday = no time on the plan */
+function addRange(base,from,to,allday){const k=uid();const out=[];for(let d=from;d<=to&&out.length<31;d=addD(d,1)){const n={...base,id:uid(),day:d,done:'',mday:k,rep:'once'};if(allday){n.allday=true;n.min=0;delete n.at}out.push(n)}
+ S.quests.push(...out);relabel(k);return out}
 function parseDay(text){const t0=today(),T=String(text||'');let m,day=null,re=null;
  const WD=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'],MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
  const fut=(mo,d)=>{let y=parseD(t0).getFullYear();let x=new Date(y,mo,d);if(dstr(x)<addD(t0,-1))x=new Date(y+1,mo,d);return x.getMonth()===mo?dstr(x):null};
@@ -1466,7 +1486,7 @@ Areas: body (health, fitness, food, sleep), mind (reading, learning, study), mon
 Sizes by effort: tiny (<10 min, trivial), small (10-20 min), medium (20-60 min), big (1-3 h or hard), boss (very hard or long, dreaded).
 The note may also report things ALREADY DONE that should be logged, not scheduled, like "log that I read chapter 2 of my book and the main idea was…", "I just called Mom, she's moving in March", "ate a burrito for lunch". Put those in "logs", never in "tasks". Keep every detail they said in "details" (their own words, lightly cleaned, nothing dropped). Books on their reading shelf: ${JSON.stringify((S.books||[]).filter(b=>!b.done).map(b=>({id:b.id,title:b.t})))}.
 The note may instead (or also) ask to change existing missions, like "skip lifting tonight", "move my run to 7am", "push the report to tomorrow", "cancel reading today". Existing missions today: ${JSON.stringify(visibleQuests().map(q=>({id:q.id,title:q.t,at:atOf(q)||null})))}.
-Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"logs":[{"title":"short past-tense summary","details":"everything else they said, in full","area":"...","kind":"did"|"food"|"person"|"remember"|"idea"|"read","minutesAgo":number or 0,"book":"shelf book id if it is about one of those books else null","chapter":"Ch. 2 or Pages 10-30 or null"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete"|"wait","at":"HH:MM or null","who":"for wait: who they are waiting on","note":"for wait: what for, or null","followup_date":"for wait: YYYY-MM-DD to follow up or null"}]}. Use "wait" when they say they are waiting on someone for an existing mission (it may include when to follow up; put that time in "at").. Do not create a new task for something that is a change to an existing mission.
+Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"end_date":"YYYY-MM-DD only if it spans several days (like Dec 24-28 or Monday through Friday) else null","allday":true if it is a whole-day thing like a trip, visit, vacation, conference or event (not a task with a duration) else false,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"logs":[{"title":"short past-tense summary","details":"everything else they said, in full","area":"...","kind":"did"|"food"|"person"|"remember"|"idea"|"read","minutesAgo":number or 0,"book":"shelf book id if it is about one of those books else null","chapter":"Ch. 2 or Pages 10-30 or null"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete"|"wait","at":"HH:MM or null","who":"for wait: who they are waiting on","note":"for wait: what for, or null","followup_date":"for wait: YYYY-MM-DD to follow up or null"}]}. Use "wait" when they say they are waiting on someone for an existing mission (it may include when to follow up; put that time in "at").. Do not create a new task for something that is a change to an existing mission.
 Note: ${text}`,{modelTier:'quick'});
   if(Array.isArray(r?.tasks)&&r.tasks.length)tasks=r.tasks;
   if(Array.isArray(r?.changes)&&r.changes.length)changes=r.changes;
@@ -1487,6 +1507,10 @@ Note: ${text}`,{modelTier:'quick'});
   commit();$('smartmsg').textContent=(logs?.length?$('smartmsg').textContent+' ':'')+done.join(' · ')+'.';if(!tasks?.length){$('smartq').value='';smartBusy=false;return}}
  if(!tasks)tasks=quickParse(text);
  const one=tasks.length===1?parseDay(text):null,isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&x>=today();
+ const rg=tasks.length===1?parseRange(text):null,ranged=[];
+ tasks=tasks.filter(t=>{const isD2=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');let f=isD2(t.date)?t.date:null,u=isD2(t.end_date)?t.end_date:null;if((!f||!u)&&rg){f=rg.from;u=rg.to}
+  if(f&&u&&u>f&&u>=today()){if(f<today())f=today();const ttl=String((rg&&!isD2(t.end_date)?(rg.clean||t.title):t.title)||'Task').replace(/^\w/,c=>c.toUpperCase()).slice(0,120);const ad=typeof t.allday==='boolean'?t.allday:!(/\d+\s*(?:min|minutes|h|hr|hrs|hours?)\b|an hour|\bat\s+\d/i.test(text));ranged.push(...addRange({t:ttl,area:AN[t.area]?t.area:'craft',xp:ad?10:SZ[t.size]||25,min:Math.min(480,Math.max(5,Math.round(+t.minutes||30))),at:/^\d{2}:\d{2}$/.test(t.at||'')?t.at:'',work:!!t.work},f,u,ad));return false}return true});
+ if(ranged.length&&!tasks.length){$('smartq').value='';smartBusy=false;commit();const f=ranged[0].day,u=ranged[ranged.length-1].day;$('smartmsg').textContent=`Added ${baseT(ranged[0].t)} for ${ranged.length} days, ${dayWord(f)} to ${dayWord(u)}${ranged[0].allday?' (all day, no time blocked on your plan)':''}. See Week or Month on the Plan tab.`;toast(`Added for ${ranged.length} days`,()=>{S.quests=S.quests.filter(q=>!ranged.includes(q));commit();$('smartmsg').textContent=''});return}
  const added=tasks.slice(0,12).map(t=>{const pd=parseDay(t.title||'');const day=isD(t.date)?t.date:pd&&isD(pd.day)?pd.day:one&&isD(one.day)?one.day:today();return {id:uid(),t:String(t.title||'Task').slice(0,120),area:AN[t.area]?t.area:'craft',xp:SZ[t.size]||25,min:Math.min(480,Math.max(5,Math.round(+t.minutes||30))),at:/^\d{2}:\d{2}$/.test(t.at||'')?t.at:'',rep:['once','daily','weekdays'].includes(t.repeat)?t.repeat:'once',work:!!t.work,done:'',day:(t.repeat&&t.repeat!=='once')?today():day,_pdc:pd?pd.clean:''}}).map(q=>{if(q._pdc&&q.day!==today())q.t=q._pdc.replace(/^\w/,c=>c.toUpperCase()).slice(0,120);delete q._pdc;return q});
  S.quests.push(...added);$('smartq').value='';smartBusy=false;commit();
  $('smartmsg').textContent='Added: '+added.map(q=>`${q.t} (${q.day!==today()?dayWord(q.day)+', ':''}${q.at?fmtT(toMin(q.at))+', ':''}${q.min} min, +${q.xp} XP)`).join(' · ')+'. See the Plan tab for times'+(added.some(q=>q.day!==today())?', and Week or Month for later days.':'.');
@@ -2176,7 +2200,7 @@ function deadlinesOn(d){return (S.board||[]).filter(b=>b.due===d&&b.col!=='done'
 function planDay(d){
  const wake=toMin(S.dayc.wake),sleep=toMin(S.dayc.sleep),work=workOn(d),off=S.off.includes(d);
  const cal=off?[]:S.cal.filter(c=>c.date===d),blocks=S.blocks.filter(b=>b.day===d);
- const qs=questsOn(d);const fixed=qs.filter(q=>atFor(q,d)).map(q=>[toMin(atFor(q,d)),toMin(atFor(q,d))+q.min]);
+ const qsAll=questsOn(d),qs=qsAll.filter(q=>!q.allday),allday=qsAll.filter(q=>q.allday);const fixed=qs.filter(q=>atFor(q,d)).map(q=>[toMin(atFor(q,d)),toMin(atFor(q,d))+q.min]);
  const busy=[...cal.map(c=>[c.s,c.e]),...blocks.map(b=>[b.s,b.e]),...fixed];
  const personal=subtract([[wake,sleep]],[...(work?[work]:[]),...busy]),workR=work?subtract([work],busy):[];
  const items=[],nofit=[];
@@ -2184,7 +2208,7 @@ function planDay(d){
  for(const q of qs.filter(q=>atFor(q,d)))items.push({s:toMin(atFor(q,d)),e:toMin(atFor(q,d))+q.min,k:'fixed',q});
  for(const b of blocks)items.push({s:b.s,e:b.e,k:'block',b});for(const c of cal)items.push({s:c.s,e:c.e,k:'cal',c});
  if(work){items.push({s:work[0],e:work[0],k:'mark',t:'Work starts'});items.push({s:work[1],e:work[1],k:'mark',t:'Work ends'})}
- items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));return {items,nofit,work,off,cal,dl:deadlinesOn(d),qs}}
+ items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));return {items,nofit,work,off,cal,dl:deadlinesOn(d),qs:qsAll,allday}}
 const dLong=d=>parseD(d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 function renderSched(){
  if(!pv.d)pv.d=today();const t=today(),isT=pv.mode==='day'&&pv.d===t;
@@ -2194,7 +2218,8 @@ function renderSched(){
  if(pv.mode==='day'){
   $('plabel').textContent=pv.d===t?'Today':pv.d===addD(t,1)?'Tomorrow':dLong(pv.d);
   const P=planDay(pv.d);
-  $('pinfo').innerHTML=(P.off?'<div class="pin off">Day off. No work or meetings planned.</div>':'')+dlh(P.dl)+(pv.d!==t?`<p class="sub" style="margin:0 0 6px">${pv.d<t?'A past day, as it was set up.':'A preview. The real plan is built that morning around what’s left.'} ${P.work?`Work ${fmtT(P.work[0])} to ${fmtT(P.work[1])}.`:''}</p>`:'');
+  const adq=pv.d===t?S.quests.filter(q=>q.allday&&q.day===t):P.allday;
+  $('pinfo').innerHTML=adq.map(q=>`<div class="pin ad" data-edit="${esc(q.id)}" role="button" tabindex="0">📍 ${esc(q.t)}${q.done?' · ✓ done':''} <small>all day</small></div>`).join('')+(P.off?'<div class="pin off">Day off. No work or meetings planned.</div>':'')+dlh(P.dl)+(pv.d!==t?`<p class="sub" style="margin:0 0 6px">${pv.d<t?'A past day, as it was set up.':'A preview. The real plan is built that morning around what’s left.'} ${P.work?`Work ${fmtT(P.work[0])} to ${fmtT(P.work[1])}.`:''}</p>`:'');
   if(isT)return;
   $('pother').innerHTML=`<ul class="tl">${P.items.map(i=>{
    if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
@@ -2205,17 +2230,18 @@ function renderSched(){
  $('pinfo').innerHTML='';
  if(pv.mode==='week'){const m=monOf(pv.d);$('plabel').textContent=(m===weekKey()?'This week':m===addD(weekKey(),7)?'Next week':'Week of '+parseD(m).toLocaleDateString(undefined,{month:'short',day:'numeric'}));
   $('pother').innerHTML=Array.from({length:7},(_,i)=>addD(m,i)).map(d=>{const P=planDay(d),ms=P.cal.slice().sort((a,b)=>a.s-b.s),mq=P.qs.length;
-   return `<button type="button" class="wday${d===t?' today':''}${P.off?' isoff':''}" data-day="${d}"><b>${parseD(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${d===t?' · today':''}</b><small>${P.off?'Day off':P.work?`Work ${fmtT(P.work[0])}–${fmtT(P.work[1])}`:'No work'} · ${ms.length} meeting${ms.length===1?'':'s'} · ${mq} mission${mq===1?'':'s'}</small>${P.dl.length?`<small style="color:var(--gold)">⚑ Due: ${P.dl.map(b=>esc(b.t)).join(', ')}</small>`:''}${ms.length?`<ul>${ms.slice(0,4).map(c=>`<li>${fmtT(c.s)} ${esc(c.t)}</li>`).join('')}${ms.length>4?`<li>+${ms.length-4} more</li>`:''}</ul>`:''}</button>`}).join('');return}
+   return `<button type="button" class="wday${d===t?' today':''}${P.off?' isoff':''}" data-day="${d}"><b>${parseD(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${d===t?' · today':''}</b><small>${P.off?'Day off':P.work?`Work ${fmtT(P.work[0])}–${fmtT(P.work[1])}`:'No work'} · ${ms.length} meeting${ms.length===1?'':'s'} · ${mq} mission${mq===1?'':'s'}</small>${P.allday.length?`<small style="color:#9aa7ff;font-weight:800">📍 ${P.allday.map(q=>esc(q.t)).join(', ')}</small>`:''}${P.dl.length?`<small style="color:var(--gold)">⚑ Due: ${P.dl.map(b=>esc(b.t)).join(', ')}</small>`:''}${ms.length?`<ul>${ms.slice(0,4).map(c=>`<li>${fmtT(c.s)} ${esc(c.t)}</li>`).join('')}${ms.length>4?`<li>+${ms.length-4} more</li>`:''}</ul>`:''}</button>`}).join('');return}
  const d0=parseD(pv.d),first=dstr(new Date(d0.getFullYear(),d0.getMonth(),1)),mon=monOf(first),mo=d0.getMonth();
  $('plabel').textContent=d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});
  let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="h">${x}</div>`).join('');
- for(let i=0;i<42;i++){const d=addD(mon,i),x=parseD(d);if(i>=35&&x.getMonth()!==mo)break;const off=S.off.includes(d),nm=off?0:S.cal.filter(c=>c.date===d).length,dl=deadlinesOn(d).length,ow=S.quests.filter(q=>q.rep==='once'&&q.day===d&&!q.done).length;
-  h+=`<button type="button" class="mcell${x.getMonth()!==mo?' out':''}${d===t?' today':''}${off?' isoff':''}" data-day="${d}" aria-label="${dLong(d)}${off?', day off':''}${nm?', '+nm+' meetings':''}${dl?', deadline':''}"><span class="n">${x.getDate()}</span><span class="dots">${off?'off':''}${nm?nm+' mtg':''}${dl?'<br><span style="color:var(--gold)">⚑ due</span>':''}${ow?'<br>'+ow+' task'+(ow>1?'s':''):''}</span></button>`}
+ for(let i=0;i<42;i++){const d=addD(mon,i),x=parseD(d);if(i>=35&&x.getMonth()!==mo)break;const off=S.off.includes(d),nm=off?0:S.cal.filter(c=>c.date===d).length,dl=deadlinesOn(d).length,ow=S.quests.filter(q=>q.rep==='once'&&q.day===d&&!q.done&&!q.allday).length,ad=S.quests.find(q=>q.allday&&q.day===d);
+  h+=`<button type="button" class="mcell${x.getMonth()!==mo?' out':''}${d===t?' today':''}${off?' isoff':''}" data-day="${d}" aria-label="${dLong(d)}${off?', day off':''}${nm?', '+nm+' meetings':''}${dl?', deadline':''}"><span class="n">${x.getDate()}</span><span class="dots">${off?'off':''}${nm?nm+' mtg':''}${dl?'<br><span style="color:var(--gold)">⚑ due</span>':''}${ad?`<br><span style="color:#9aa7ff">📍 ${esc(baseT(ad.t).replace(/^(?:going|go|trip|travel(?:ing)?|drive|driving|fly(?:ing)?|visit(?:ing)?)\s+(?:to\s+)?/i,'').slice(0,10))}</span>`:''}${ow?'<br>'+ow+' task'+(ow>1?'s':''):''}</span></button>`}
  $('pother').innerHTML=`<div class="mgrid">${h}</div><p class="sub" style="margin:8px 0 0">Tap a day to see its schedule. Green = day off, ⚑ = a work deadline.</p>`}
 document.querySelector('.pviews').onclick=e=>{const b=e.target.closest('[data-pv]');if(!b)return;pv.mode=b.dataset.pv;renderSched()};
 $('pprev').onclick=()=>{pv.d=pv.mode==='day'?addD(pv.d,-1):pv.mode==='week'?addD(pv.d,-7):dstr(new Date(parseD(pv.d).getFullYear(),parseD(pv.d).getMonth()-1,1));renderSched()};
 $('pnext').onclick=()=>{pv.d=pv.mode==='day'?addD(pv.d,1):pv.mode==='week'?addD(pv.d,7):dstr(new Date(parseD(pv.d).getFullYear(),parseD(pv.d).getMonth()+1,1));renderSched()};
 $('ptoday').onclick=()=>{pv.d=today();renderSched()};
+$('pinfo').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q)}};
 $('pother').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q);return}const b=e.target.closest('[data-day]');if(b){pv.mode='day';pv.d=b.dataset.day;renderSched();$('sched').scrollIntoView({behavior:'smooth',block:'start'})}};
 
 /* move a mission: Change time button, or drag its time up/down */
