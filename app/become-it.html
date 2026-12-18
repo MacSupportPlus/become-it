@@ -345,6 +345,17 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <p class="sub" id="tstat" style="margin:0 0 10px"></p>
    <div id="tbody"></div>
   </div>
+  <div class="card" id="shelf">
+   <h3 style="margin-bottom:4px">Reading shelf</h3>
+   <p class="sub" style="margin:0 0 10px">After you read, sum it up in your own words. Claude turns your summary into quiz questions and brings each one back 1, 3, 7, 14 and 30 days later so it sticks. 10 XP per summary, 10 XP per right answer, 50 XP when you finish a book.</p>
+   <div id="rquiz"></div>
+   <form id="bkform" class="row" style="margin-top:8px">
+    <div style="flex:2 1 200px"><label for="bktitle">Book</label><input id="bktitle" required placeholder="Atomic Habits"></div>
+    <div style="flex:1 1 150px"><label for="bkauthor">Author</label><input id="bkauthor" placeholder="James Clear"></div>
+    <button type="submit">Add book</button>
+   </form>
+   <div id="bklist" style="margin-top:10px"></div>
+  </div>
   <div class="card">
    <h3 style="margin-bottom:10px">Ask anything</h3>
    <form id="askform" class="row">
@@ -426,8 +437,11 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <p class="sub" id="bwarn" style="margin:0 0 8px"></p>
    <div class="row" style="margin-bottom:10px"><div style="flex:0 1 170px"><label for="bstart">Starting bankroll</label><input id="bstart" type="number" inputmode="decimal" min="0" step="1"></div><div style="flex:0 1 170px"><label for="blimit">Weekly stake limit</label><input id="blimit" type="number" inputmode="decimal" min="0" step="1" placeholder="No limit"></div><div style="flex:0 1 auto"><label for="bbud">Add results to budget</label><input id="bbud" type="checkbox"></div></div>
    <form id="betform">
-    <div class="row"><div style="flex:0 1 160px"><label for="bdate">Game date</label><input id="bdate" type="date"></div><div style="flex:1 1 140px"><label for="bsport">Sport or league</label><input id="bsport" list="bsports" placeholder="NFL, NBA…"><datalist id="bsports"></datalist></div></div>
-    <div class="row" style="margin-top:8px"><div style="flex:2 1 220px"><label for="bpick">Pick</label><input id="bpick" placeholder="Bills -3.5 vs Jets" required></div><div style="flex:0 1 110px"><label for="bodds">Odds</label><input id="bodds" placeholder="-110 or 1.91" inputmode="decimal"></div><div style="flex:0 1 110px"><label for="bstake">Stake</label><input id="bstake" type="number" inputmode="decimal" min="0" step="0.01" required></div></div>
+    <div class="row"><div style="flex:0 1 160px"><label for="bdate">Game date</label><input id="bdate" type="date"></div><div style="flex:0 1 130px"><label for="btype">Bet type</label><select id="btype"><option value="single">Single</option><option value="parlay">Parlay</option></select></div><div style="flex:1 1 140px"><label for="bsport">Sport or league</label><input id="bsport" list="bsports" placeholder="NFL, NBA…"><datalist id="bsports"></datalist></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:2 1 220px"><label for="bpick" id="bpickl">Pick</label><input id="bpick" placeholder="Bills -3.5 vs Jets" required></div><div style="flex:0 1 110px" id="boddsbox"><label for="bodds">Odds</label><input id="bodds" placeholder="-110 or 1.91" inputmode="decimal"></div><div style="flex:0 1 110px"><label for="bstake">Stake</label><input id="bstake" type="number" inputmode="decimal" min="0" step="0.01" required></div></div>
+    <div id="blegsbox" hidden style="margin-top:8px"><h3 style="font-size:20px;margin:0 0 4px">Legs</h3><div id="blegs"></div>
+     <div class="row" style="margin-top:6px;align-items:end"><div style="flex:2 1 200px"><label for="blegpick">Leg</label><input id="blegpick" placeholder="Chiefs ML"></div><div style="flex:0 1 110px"><label for="blegodds">Odds</label><input id="blegodds" placeholder="-150" inputmode="decimal"></div><button type="button" id="blegadd">Add leg</button></div>
+     <p class="sub" id="bcomb" style="margin:6px 0 0"></p></div>
     <label for="bwhy" style="margin-top:8px">Why this pick?</label><textarea id="bwhy" style="min-height:60px" placeholder="Injuries, matchups, line movement, what the numbers say"></textarea>
     <div class="row" style="margin-top:8px"><div style="flex:2 1 220px"><label for="bfrom">Or copy it from a mission note</label><select id="bfrom"></select></div></div>
     <div class="row" style="margin-top:10px"><button class="go" type="submit" id="bsave">Log the pick</button></div>
@@ -570,7 +584,7 @@ const RANKS=[[1,'Novice'],[5,'Apprentice'],[10,'Journeyman'],[20,'Adept'],[30,'E
 const RCOL=['#9cb8b3','#cd8a4c','#c9d1d6','#ffc928','#6fd3ff','#ff5a3c','#e86bff'];
 const CATS=['Food','Home & bills','Transport','Fun','Sports bets','Health','Learning','Shopping','Saving','Other'];
 const KINDS=[['did','Did something','What did you do?','Called Mom, listened more than I talked',''],['food','Ate','What did you eat?','Eggs, toast and coffee','body'],['person','Met someone','Name, where you met, what to remember','Marcus, barber on 5th, has twin daughters, Bulls fan','people'],['remember','Remember this','What do you want to remember?','Car registration renews in March','vision'],['idea','Idea','What’s the idea?','App that turns chores into a game','craft']];
-const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book'};
+const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',read:'Reading'};
 const WISDOM=[
  ['Small beats big','A small thing done today beats a big thing planned for someday.'],
  ['Plan the night before','Tomorrow goes better when you pick its three most important missions tonight.'],
@@ -628,6 +642,7 @@ function migrate(s){
  if(s.paths&&!s.areas){s.areas={};for(const [k,v] of Object.entries(s.paths)){const a=OLDMAP[k]||'mind';s.areas[a]=(s.areas[a]||0)+v}}
  s.areas??={};
  s.bets??={start:0,limit:0,bud:true,items:[]};
+ s.books??=[];
  for(const q of s.quests){if(!q.area)q.area=OLDMAP[q.path]||'mind';if(!q.rep)q.rep=q.daily?'daily':'once';q.min??=30}
  for(const e of s.log)if(e.path&&!e.area)e.area=OLDMAP[e.path]||e.path;
  s.learn??={subjects:SUBJ0.map(([n,a],i)=>({id:'sub'+i,name:n,area:a,m:0,n:0,misses:[]}))};
@@ -943,6 +958,7 @@ const MEDALS=[
  ['gap','Gap closer','Close 5 learning gaps',()=>S.log.filter(e=>e.gap).length>=5],
  ['master','Subject expert','Get a subject to 75% mastery',()=>S.learn.subjects.some(s=>s.m>=75)],
  ['book','Bookkeeper','Log 30 money entries',()=>S.money.items.length>=30],
+ ['reader','Bookworm','Finish 3 books',()=>(S.books||[]).filter(b=>b.done).length>=3],
  ['sharp','Sharp mind','Review 10 settled bets',()=>(S.bets?.items||[]).filter(b=>b.review).length>=10],
  ['jour','Inner voice','Write 10 journal entries',()=>cnt('journal')>=10],
  ['team','Full squad','Get every mentor to level 3',()=>AREAS.every(a=>alvl(S.areas[a.id]||0)>=3)],
@@ -1084,7 +1100,7 @@ $('qarea').innerHTML=aopts();$('larea').innerHTML=aopts();$('lfilter').innerHTML
 $('qsize').innerHTML=SIZES.map(s=>`<option value="${s[0]}"${s[0]==='medium'?' selected':''}>${s[1]} · ${s[2]} XP</option>`).join('');
 $('mcat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 $('lkind').innerHTML=KINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('');
-$('lkf').innerHTML+=[...KINDS.map(k=>[k[0],k[1]]),['interrupt','Interruption'],['bet','Bet book']].map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('');
+$('lkf').innerHTML+=[...KINDS.map(k=>[k[0],k[1]]),['interrupt','Interruption'],['bet','Bet book'],['read','Reading']].map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('');
 
 function renderHeader(){
  const L=lvlOf(S.xp),b=lvlBase(L),n=lvlBase(L+1),r=rankOf(L),c=S.char||{cls:'scientist',skin:3};
@@ -1675,6 +1691,61 @@ $('askform').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim(
  }catch(err){out.textContent=err?.code==='rate_limited'?'Too many questions for now. Try again soon.':'Couldn’t get an answer. Try again.'}
  busy=false};
 
+/* reading shelf */
+const RINT=[1,3,7,14,30];
+let rq=null,bkOpen=null;
+const dueQs=()=>{const t=today(),out=[];for(const b of S.books)for(const q of b.qs||[])if(!q.retired&&q.due<=t)out.push([b,q]);return out};
+async function makeQs(b,sum){
+ const sm=navigator.onLine?await getSample():null;if(!sm)return false;
+ try{const r=await sm.json(`Write quiz questions to help someone remember a book they are reading. Book: "${b.t}"${b.a?' by '+b.a:''}.
+Their own summary of what they just read${sum.ch?' ('+sum.ch+')':''}: ${JSON.stringify(sum.text.slice(0,3000))}
+Write 3 multiple-choice questions that test the key ideas in THEIR summary (you may use what is well known about this book to make the wrong answers plausible, but the right answer must match the summary). Ask about ideas and why they matter, not trivia like page numbers.
+Return JSON only: {"questions":[{"q":"question","choices":["4 short options"],"answer":index of the right choice 0-3,"explain":"one sentence why"}]}`,{modelTier:'default'});
+  const qs=(r.questions||[]).filter(x=>x&&x.q&&Array.isArray(x.choices)&&x.choices.length>=2&&x.choices[x.answer]!=null).slice(0,4);
+  if(!qs.length)return false;
+  b.qs=b.qs||[];for(const x of qs)b.qs.push({id:uid(),sid:sum.id,q:String(x.q),choices:x.choices.map(String).slice(0,5),answer:+x.answer,explain:String(x.explain||''),box:0,due:ymd(1),n:0,ok:0});
+  sum.gen=true;return true}catch(e){return false}}
+function renderBooks(){
+ S.books??=[];const due=dueQs();
+ if(!rq)$('rquiz').innerHTML=due.length?`<div class="rw" style="background:var(--panel2);border-radius:10px;padding:10px"><div class="t">${due.length} reading question${due.length>1?'s':''} due today<small style="display:block;color:var(--mute);font-weight:600">From ${[...new Set(due.map(d=>d[0].t))].map(esc).join(', ')}</small></div><button type="button" class="go" id="rqgo">Quiz me</button></div>`:'';
+ const qn=b=>(b.qs||[]).filter(q=>!q.retired).length,dn=b=>(b.qs||[]).filter(q=>!q.retired&&q.due<=today()).length;
+ const L=[...S.books].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||b.ts-a.ts);
+ $('bklist').innerHTML=L.length?L.map(b=>{const open=bkOpen===b.id,sums=b.sums||[],pend=sums.filter(x=>!x.gen).length;return `<div class="card" data-bk="${esc(b.id)}" style="margin:8px 0;padding:12px">
+  <div class="rw" style="border:0;padding:0"><div class="t"><b>${esc(b.t)}</b>${b.done?' <small style="color:var(--ok)">Finished</small>':''}<small style="display:block;color:var(--mute);font-weight:600">${b.a?esc(b.a)+' · ':''}${sums.length} summar${sums.length===1?'y':'ies'} · ${qn(b)} question${qn(b)===1?'':'s'} in rotation${dn(b)?' · '+dn(b)+' due':''}</small></div><button type="button" data-bo="1">${open?'Close':'Open'}</button></div>
+  ${open?`<label for="bks-${esc(b.id)}" style="margin-top:10px">What did you just read? Sum it up in your own words.</label><textarea id="bks-${esc(b.id)}" style="min-height:90px" placeholder="The main idea was… It matters because… One example…"></textarea>
+  <div class="row" style="margin-top:6px;align-items:end"><div style="flex:1 1 160px"><label for="bkc-${esc(b.id)}">Chapter or pages (optional)</label><input id="bkc-${esc(b.id)}" placeholder="Ch. 3"></div><button type="button" class="go" data-bsave="1">Save summary</button></div>
+  ${pend?`<p class="sub" style="margin:8px 0 0">${pend} summar${pend===1?'y has':'ies have'} no quiz questions yet. <button type="button" data-bgen="1">Make questions now</button></p>`:''}
+  <label for="bka-${esc(b.id)}" style="margin-top:12px">Ask about this book</label><div class="smart"><input id="bka-${esc(b.id)}" placeholder="What did the author mean by…?"><button type="button" data-bask="1">Ask</button></div><div class="e" id="bkao-${esc(b.id)}" style="margin-top:8px;white-space:pre-wrap"></div>
+  ${sums.length?`<details style="margin-top:10px"><summary>Your summaries (${sums.length})</summary>${[...sums].reverse().map(x=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--mute);font-weight:700">${new Date(x.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${x.ch?' · '+esc(x.ch):''}</small><div>${esc(x.text)}</div></div>`).join('')}</details>`:''}
+  <div class="row" style="margin-top:10px">${b.done?'':'<button type="button" data-bfin="1">I finished it</button>'}<button type="button" data-bdel="1">Remove book</button></div>`:''}</div>`}).join(''):'<p class="empty">No books yet. Add the one you’re reading.</p>';
+}
+function quizNext(){const due=dueQs();if(!due.length){rq=null;$('rquiz').innerHTML='<p class="sub" style="margin:0">All caught up. Your next questions come back in a few days.</p>';return}
+ const [b,q]=due[0];rq=q;const box=$('rquiz');box.innerHTML=`<div style="background:var(--panel2);border-radius:10px;padding:12px"><small style="color:var(--mute);font-weight:700">${esc(b.t)} · ${due.length} left</small><p style="font-weight:700;margin:6px 0 10px">${esc(q.q)}</p><div class="feels" id="rqch">${q.choices.map((c,i)=>`<button type="button" data-c="${i}" style="grid-column:1/-1;text-align:start">${esc(c)}</button>`).join('')}</div><p id="rqfb" style="margin:8px 0 0"></p></div>`;
+ $('rqch').onclick=e=>{const bt=e.target.closest('button');if(!bt||rq!==q)return;const ok=+bt.dataset.c===q.answer;rq='answered';
+  [...$('rqch').children].forEach((x,i)=>{x.disabled=true;if(i===q.answer){x.style.background='var(--ok)';x.style.color='#0a1514'}});if(!ok){bt.style.background='var(--coral)';bt.style.color='#fff'}
+  q.n++;if(ok){q.ok++;q.box=Math.min(q.box+1,RINT.length);if(q.box>=RINT.length)q.retired=true;else q.due=ymd(RINT[q.box]);award(10,'mind',`Remembered: ${b.t}`,'read')}else{q.box=0;q.due=ymd(1)}
+  $('rqfb').innerHTML='';const st=document.createElement('b');st.textContent=ok?(q.retired?'Correct! That one is locked in for good. ':`Correct! Back in ${RINT[q.box]} days. `):'Not quite. It comes back tomorrow. ';$('rqfb').append(st,document.createTextNode(q.explain||''));
+  const nx=document.createElement('button');nx.type='button';nx.className='go';nx.textContent=dueQs().length?'Next question':'Done';nx.style.marginTop='10px';nx.style.display='block';nx.onclick=()=>{rq=null;quizNext()};$('rqfb').append(nx);commit()}}
+$('rquiz').onclick=e=>{if(e.target.id==='rqgo')quizNext()};
+$('bkform').onsubmit=e=>{e.preventDefault();const t=$('bktitle').value.trim();if(!t)return;const b={id:uid(),t,a:$('bkauthor').value.trim(),ts:Date.now(),sums:[],qs:[],done:''};S.books.push(b);bkOpen=b.id;$('bktitle').value='';$('bkauthor').value='';award(5,'mind','Started reading: '+t,'read');commit();toast('Added to your shelf')};
+$('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.books.find(x=>x.id===btn.closest('[data-bk]').dataset.bk);if(!b)return;
+ if(btn.dataset.bo){bkOpen=bkOpen===b.id?null:b.id;renderBooks();return}
+ if(btn.dataset.bsave){const text=$('bks-'+b.id).value.trim();if(text.length<20){toast('Write at least a sentence or two');return}
+  const sum={id:uid(),ts:Date.now(),text,ch:$('bkc-'+b.id).value.trim(),gen:false};b.sums=b.sums||[];b.sums.push(sum);
+  const n=S.log.filter(x=>x.kind==='read'&&x.sum&&dstr(new Date(x.ts))===today()).length;const en=award(n<3?10:0,'mind',`Summarized ${b.t}${sum.ch?' ('+sum.ch+')':''}`,'read');en.sum=1;commit();
+  toast('Summary saved. Claude is writing your quiz questions…');const ok=await makeQs(b,sum);commit();toast(ok?'Quiz questions ready. First ones come back tomorrow.':'Saved. Quiz questions need Claude and internet, tap Make questions now later.');return}
+ if(btn.dataset.bgen){btn.disabled=true;btn.textContent='Working…';let made=0;for(const x of (b.sums||[]).filter(x=>!x.gen))if(await makeQs(b,x))made++;commit();toast(made?'Quiz questions ready':'Needs Claude and internet. Try again later.');return}
+ if(btn.dataset.bask){const q=$('bka-'+b.id).value.trim(),out=$('bkao-'+b.id);if(!q)return;
+  const sm=navigator.onLine?await getSample():null;if(!sm){out.textContent='Asking needs internet and the Claude app.';return}
+  out.textContent='Thinking…';
+  try{await sm(`Someone is reading "${b.t}"${b.a?' by '+b.a:''} and has a question. Their own notes so far: ${JSON.stringify((b.sums||[]).map(x=>(x.ch?x.ch+': ':'')+x.text).join('\n').slice(-4000))}
+Answer clearly in plain text (no markdown symbols), under 200 words. Connect it to their notes where you can. If the question is about parts they haven't reached, avoid big spoilers unless they ask for them. If you are not sure what the book says, say so.
+
+Question: ${q}`,{cache:false,onText:({text})=>{out.textContent=text}});
+   const n=S.log.filter(x=>x.kind==='read'&&x.ask&&dstr(new Date(x.ts))===today()).length;const en=award(n<5?5:0,'mind',`Asked about ${b.t}: ${q}`,'read');en.ask=1;$('bka-'+b.id).value='';S.updated=Date.now();saveLocal();queueRemote()}catch(err){out.textContent='Couldn’t get an answer. Try again.'}return}
+ if(btn.dataset.bfin){b.done=today();award(50,'mind','Finished reading: '+b.t,'read');sfx('big');commit();toast('Book finished! +50 XP');return}
+ if(btn.dataset.bdel){const i=S.books.indexOf(b);S.books.splice(i,1);commit();toast('Book removed',()=>{S.books.splice(i,0,b);commit()})}};
+
 /* money */
 $('mmonth').value=today().slice(0,7);$('mdate').value=today();
 function renderMoney(){
@@ -1703,8 +1774,16 @@ $('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=
  const it=S.money.items.splice(i,1)[0];commit();toast('Entry deleted',()=>{S.money.items.push(it);commit()})};
 
 /* bet book */
-let bFromQ=null;
-function betProfit(b){if(b.res==='win'){const o=String(b.odds||'').trim(),n=parseFloat(o);if(!n)return b.stake;if(/^[+-]/.test(o)||Math.abs(n)>=100)return n>0?b.stake*n/100:b.stake*100/Math.abs(n);return n>1?b.stake*(n-1):b.stake}return b.res==='loss'?-b.stake:0}
+let bFromQ=null,bLegs=[];
+function drawLegs(){$('blegs').innerHTML=bLegs.map((l,i)=>`<div class="rw"><div class="t">${esc(l.pick)}<small style="display:block;color:var(--mute);font-weight:600">${esc(l.odds)}</small></div><button type="button" class="x" data-li="${i}" aria-label="Remove leg">×</button></div>`).join('')||'<p class="empty" style="padding:0">Add at least 2 legs.</p>';
+ const d=legsDec(bLegs),st=parseFloat($('bstake').value);$('bcomb').textContent=bLegs.length>1?`${bLegs.length} legs · combined odds ${amOf(d)} (${d.toFixed(2)}x)${st>0?` · pays ${money(r2(st*(d-1)))} profit if every leg hits`:''}`:''}
+function betType(){const par=$('btype').value==='parlay';$('blegsbox').hidden=!par;$('boddsbox').hidden=par;$('bpick').required=!par;$('bpickl').textContent=par?'Parlay name (optional)':'Pick';$('bpick').placeholder=par?'Sunday 3-teamer':'Bills -3.5 vs Jets';if(par)drawLegs()}
+const decOf=o=>{const t=String(o||'').trim(),n=parseFloat(t);if(!n)return 0;if(/^[+-]/.test(t)||Math.abs(n)>=100)return n>0?1+n/100:1+100/Math.abs(n);return n>1?n:0};
+const amOf=d=>d>=2?'+'+Math.round((d-1)*100):'-'+Math.round(100/(d-1));
+const legsDec=L=>L.reduce((a,l)=>a*(decOf(l.odds)||1.909),1);
+function parlayRes(b){const r=b.legs.map(l=>l.res);if(r.includes('loss'))return 'loss';if(r.includes('pending'))return 'pending';return r.every(x=>x==='push')?'push':'win'}
+function betProfit(b){if(b.legs){if(b.res==='win')return b.stake*(legsDec(b.legs.filter(l=>l.res==='win'))-1);return b.res==='loss'?-b.stake:0}
+ if(b.res==='win'){const o=String(b.odds||'').trim(),n=parseFloat(o);if(!n)return b.stake;if(/^[+-]/.test(o)||Math.abs(n)>=100)return n>0?b.stake*n/100:b.stake*100/Math.abs(n);return n>1?b.stake*(n-1):b.stake}return b.res==='loss'?-b.stake:0}
 const r2=n=>Math.round(n*100)/100;
 function unreverse(e){S.xp+=e.xp;S.credits+=e.cr||0;if(e.area)S.areas[e.area]=(S.areas[e.area]||0)+e.xp;const k=seasonInfo(new Date(e.ts)).key;S.season[k]=(S.season[k]||0)+e.xp;S.log.push(e);S.log.sort((a,b)=>b.ts-a.ts)}
 function betWeekStake(){const wk=weekKey();return S.bets.items.filter(b=>b.date>=wk).reduce((a,b)=>a+b.stake,0)}
@@ -1746,16 +1825,24 @@ function renderBets(){
  const f=$('bshow').value,rows=B.items.filter(b=>!f||b.res===f).sort((a,b)=>(a.res==='pending'?0:1)-(b.res==='pending'?0:1)||b.date.localeCompare(a.date)||b.ts-a.ts);
  const dfmt=d=>parseD(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  $('blist').innerHTML=rows.length?rows.map(b=>{const pr=betProfit(b);return `<div class="rw" data-b="${esc(b.id)}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 60%">${esc(b.pick)}<small style="display:block;color:var(--mute);font-weight:600">${dfmt(b.date)}${b.sport?' · '+esc(b.sport):''}${b.odds?' · '+esc(b.odds):''} · ${money(b.stake)} stake${b.why?' · Why: '+esc(b.why):''}${b.review?' · Learned: '+esc(b.review):''}</small></div>
-  ${b.res==='pending'?`<button type="button" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:`<b class="${pr>0?'pos':''}">${b.res==='push'?'Push':(pr>0?'+':'')+money(r2(pr))}</b><button type="button" data-r="pending" aria-label="Undo result">Undo</button>`}<button type="button" class="x" data-bd="1" aria-label="Delete bet">×</button>
+  ${b.res==='pending'&&b.legs?`<b style="color:var(--mute);font-size:14px">${b.legs.filter(l=>l.res!=='pending').length}/${b.legs.length} legs in</b>`:b.res==='pending'?`<button type="button" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:`<b class="${pr>0?'pos':''}">${b.res==='push'?'Push':(pr>0?'+':'')+money(r2(pr))}</b><button type="button" data-r="pending" aria-label="Undo result">Undo</button>`}<button type="button" class="x" data-bd="1" aria-label="Delete bet">×</button>
+  ${b.legs?`<div style="flex:1 1 100%;margin-top:4px">${b.legs.map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 4px 10px;margin:4px 0;border-left:3px solid ${l.res==='win'?'var(--ok)':l.res==='loss'?'var(--coral)':'var(--line)'}"><span style="flex:1 1 140px">${esc(l.pick)} <small style="color:var(--mute)">${esc(l.odds)}</small></span>${l.res==='pending'?`<button type="button" data-lr="${i}:win">Hit</button><button type="button" data-lr="${i}:loss">Missed</button><button type="button" data-lr="${i}:push">Push</button>`:`<small style="font-weight:700">${l.res==='win'?'Hit':l.res==='loss'?'Missed':'Push'}</small><button type="button" class="x" data-lr="${i}:pending" aria-label="Undo this leg">↺</button>`}</div>`).join('')}</div>`:''}
   ${b.res!=='pending'&&!b.review?`<div class="smart" style="flex:1 1 100%;margin-top:6px"><label for="brev-${esc(b.id)}" hidden>What did you learn?</label><input id="brev-${esc(b.id)}" placeholder="What did you learn? (+10 XP)"><button type="button" data-rv="1">Save</button></div>`:''}</div>`}).join(''):`<p class="empty">${B.items.length?'Nothing here.':'No bets logged yet.'}</p>`;
 }
 $('bshow').onchange=renderBets;
+$('btype').onchange=betType;$('bstake').addEventListener('input',()=>{if($('btype').value==='parlay')drawLegs()});
+$('blegadd').onclick=()=>{const pick=$('blegpick').value.trim(),odds=$('blegodds').value.trim();if(!pick)return;if(!decOf(odds)){toast('Add the odds for this leg, like -110 or +150');return}bLegs.push({pick,odds});$('blegpick').value='';$('blegodds').value='';drawLegs();$('blegpick').focus()};
+$('blegpick').onkeydown=$('blegodds').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('blegadd').click()}};
+$('blegs').onclick=e=>{const b=e.target.closest('[data-li]');if(!b)return;bLegs.splice(+b.dataset.li,1);drawLegs()};
 $('bstart').onchange=()=>{const v=parseFloat($('bstart').value);S.bets.start=v>=0?v:0;commit()};
 $('blimit').onchange=()=>{const v=parseFloat($('blimit').value);S.bets.limit=v>0?v:0;commit()};
 $('bbud').onchange=()=>{S.bets.bud=$('bbud').checked;commit()};
 $('bfrom').onchange=()=>{const q=S.quests.find(x=>x.id===$('bfrom').value);bFromQ=q?q.id:null;if(!q)return;const lines=q.note.trim().split('\n');$('bpick').value=lines[0].slice(0,140);if(lines.length>1&&!$('bwhy').value)$('bwhy').value=lines.slice(1).join(' ').trim();const st=q.note.match(/\$\s?(\d+(?:\.\d+)?)/);if(st&&!$('bstake').value)$('bstake').value=st[1];const od=q.note.match(/(?:^|\s)([+-]\d{3,4})(?:\s|$)/);if(od&&!$('bodds').value)$('bodds').value=od[1];toast('Copied. Check the details, then tap Log the pick.')};
-$('betform').onsubmit=e=>{e.preventDefault();const pick=$('bpick').value.trim(),stake=parseFloat($('bstake').value);if(!pick||!(stake>0))return;
- const why=$('bwhy').value.trim(),b={id:uid(),ts:Date.now(),date:$('bdate').value||today(),sport:$('bsport').value.trim(),pick,odds:$('bodds').value.trim(),stake,why,res:'pending',review:'',lp:'',lr:'',mid:''};
+$('betform').onsubmit=e=>{e.preventDefault();const par=$('btype').value==='parlay',stake=parseFloat($('bstake').value);
+ if(par&&bLegs.length<2){toast('A parlay needs at least 2 legs');return}
+ const pick=par?($('bpick').value.trim()||bLegs.map(l=>l.pick).join(' + ')):$('bpick').value.trim();if(!pick||!(stake>0))return;
+ const why=$('bwhy').value.trim(),b={id:uid(),ts:Date.now(),date:$('bdate').value||today(),sport:$('bsport').value.trim(),pick,odds:par?amOf(legsDec(bLegs)):$('bodds').value.trim(),stake,why,res:'pending',review:'',lp:'',lr:'',mid:''};
+ if(par){b.legs=bLegs.map(l=>({pick:l.pick,odds:l.odds,res:'pending'}));bLegs=[];drawLegs()}
  S.bets.items.push(b);
  const nToday=S.log.filter(x=>x.kind==='bet'&&x.pick&&dstr(new Date(x.ts))===today()).length,over=S.bets.limit&&betWeekStake()>S.bets.limit;
  if(why.length>=15&&nToday<3&&!over){const en=award(10,'money','Wrote a pick: '+pick,'bet');en.pick=1;b.lp=en.id}
@@ -1763,7 +1850,9 @@ $('betform').onsubmit=e=>{e.preventDefault();const pick=$('bpick').value.trim(),
  ['bpick','bodds','bstake','bwhy'].forEach(k=>$(k).value='');sfx('');commit();
  toast(over?'Logged. You’re over your weekly limit, so no XP for this one.':why.length<15?'Logged. Add your reasoning next time for +10 XP.':b.lp?'Pick logged':'Logged. You’ve hit today’s 3 pick bonus.')};
 $('blist').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.bets.items.find(x=>x.id===btn.closest('.rw').dataset.b);if(!b)return;
- if(btn.dataset.r){const was=b.res;b.res=btn.dataset.r;if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
+ if(btn.dataset.lr){const [i,r]=btn.dataset.lr.split(':'),was=b.res;b.legs[+i].res=r;b.res=parlayRes(b);if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
+  if(b.res!==was&&b.res!=='pending')toast(b.res==='win'?`Parlay hit! +${money(r2(betProfit(b)))}. Write what you learned.`:b.res==='loss'?'Parlay lost. Write what you learned, that’s where the XP is.':'Parlay pushed.');return}
+ if(btn.dataset.r){const was=b.res;b.res=btn.dataset.r;if(b.legs&&b.res==='pending')b.legs.forEach(l=>l.res='pending');if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
   if(b.res!=='pending')toast(b.res==='win'?`Won ${money(r2(betProfit(b)))}. Now write what you learned.`:b.res==='loss'?'Logged the loss. Write what you learned, that’s where the XP is.':'Push logged.',()=>{b.res=was;betBudget(b);commit()});return}
  if(btn.dataset.rv){const t=$('brev-'+b.id).value.trim();if(t.length<5){toast('Write a sentence about what you learned');return}b.review=t;b.lr=award(10,'money','Reviewed bet: '+b.pick,'bet').id;commit();toast('Review saved');return}
  if(btn.dataset.bd){const i=S.bets.items.indexOf(b),ens=[b.lp,b.lr].map(id=>S.log.find(x=>x.id===id)).filter(Boolean),mi=S.money.items.find(x=>x.id===b.mid);
@@ -1839,7 +1928,7 @@ addEventListener('hashchange',()=>{safe('navigation',route);safe('plan',renderPl
 function renderBlessCard(){const open=S.bless.filter(b=>!b.used&&(!b.until||b.until>=today()));$('blesscard').hidden=!open.length;$('blesscard').innerHTML=`<h3 style="margin-bottom:6px">Blessings to enjoy</h3>${open.map(b=>`<div class="rw" data-bl="${esc(b.id)}"><div class="t">${esc(b.t)}<small style="display:block;color:var(--mute);font-weight:600">For ${esc(b.why)}${b.until?' · enjoy by '+parseD(b.until).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></div><button type="button" class="go">Enjoyed it</button></div>`).join('')}`}
 $('blesscard').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.bless.find(y=>y.id===b.closest('.rw').dataset.bl);if(x){x.used=true;commit();toast('Hope it was great')}};
 function safe(n,f){try{f()}catch(e){showErr(n,e)}}
-function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
+function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
 checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
