@@ -107,6 +107,9 @@ section.view.on{display:block}
 
 /* plan */
 .tl{list-style:none;margin:0;padding:0}
+.tl time.drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:8px;padding:4px 2px}.tl time.drag i{display:block;font-style:normal;font-size:12px;opacity:.5;letter-spacing:1px}
+.tl li.dragging{background:rgba(255,201,40,.12);border-radius:10px}.tl li.dragging time{color:var(--gold);font-size:16px}
+.tmb{min-height:32px!important;padding:0 10px!important;font-size:13px!important;margin-top:4px;background:transparent;border:1px solid var(--line)}
 .pviews{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0d1c1b;border-radius:12px;padding:4px;margin-bottom:10px}.pviews button{min-height:38px}.pviews button[aria-selected=true]{background:var(--coral);color:#fff}
 .pnav{display:grid;grid-template-columns:44px 1fr 44px auto;gap:6px;align-items:center;margin-bottom:10px}.pnav b{text-align:center;font-family:Teko;font-size:24px;line-height:1}.pnav button{padding:0;font-size:22px}.pnav #ptoday{padding:0 12px;font-size:15px}
 .pin{background:var(--panel2);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px;font-weight:700}.pin.dl{border-left:4px solid var(--gold)}.pin.off{border-left:4px solid var(--ok)}
@@ -201,7 +204,8 @@ input::-webkit-date-and-time-value{text-align:start}
 /* overlays */
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0a1514;padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:92vw;text-align:center;display:flex;gap:10px;align-items:center}
 #toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
-#toast button{min-height:32px;padding:0 10px;background:var(--coral);color:#fff}
+#toast button{min-height:32px;padding:0 12px;background:var(--coral);color:#fff;flex:none;white-space:nowrap}
+#toast{border-radius:18px;width:max-content;display:flex;align-items:center;gap:10px}#toast:not(.on){visibility:hidden}
 .pop{position:fixed;z-index:45;pointer-events:none;font-family:Teko;font-weight:600;font-size:34px;color:var(--gold);text-shadow:0 2px 0 #000;animation:up 1.1s ease-out forwards}
 @keyframes up{0%{opacity:0;transform:translate(-50%,0) scale(.7)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-80px)}}
 .modal{position:fixed;inset:0;display:none;align-items:start;justify-items:center;background:rgba(3,10,10,.82);z-index:50;padding:16px;overflow:auto}
@@ -531,6 +535,13 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <h2 id="feelh" style="font-size:34px"></h2>
  <div id="feelbody"></div>
  <div class="row" style="margin-top:10px"><button type="button" id="feelx">Not now</button></div>
+</div></div>
+<div class="modal" id="tmod" role="dialog" aria-modal="true" aria-labelledby="tmodh"><div>
+ <p class="hud" style="font-size:20px;color:var(--gold);margin:0">CHANGE TIME</p>
+ <h2 id="tmodh" style="font-size:28px"></h2>
+ <p class="sub" id="tmodsub" style="margin:6px 0 10px"></p>
+ <label for="tmodat">Start at</label><input id="tmodat" type="time">
+ <div class="row" style="margin-top:12px"><button class="go" type="button" id="tmodsave">Pin it here</button><button type="button" id="tmodauto">Let the plan pick</button><button type="button" id="tmodx">Cancel</button></div>
 </div></div>
 <div class="modal" id="levels" role="dialog" aria-modal="true" aria-labelledby="levelsh"><div style="max-height:88vh;overflow:auto">
  <div class="row" style="align-items:center"><h2 id="levelsh" style="flex:1 1 auto">Levels and ranks</h2><button type="button" id="levelsx" style="flex:0 0 auto">Close</button></div>
@@ -909,6 +920,8 @@ const liftCount=q=>(q.wdone||[]).filter(d=>d>=weekKey()&&d!==today()).length+(q.
 const isDone=q=>q.rep==='once'?!!q.done:q.done===today();
 const visibleQuests=()=>S.quests.filter(q=>activeToday(q)&&q.skip!==today());
 const atOf=q=>q.atToday?.day===today()?q.atToday.at:q.at;
+const tlRank=i=>i.k==='now'?0:i.k==='mark'?(i.t==='Work ends'?1:2):3;
+const atFor=(q,d)=>d===today()?atOf(q):(q.atDays&&d in q.atDays)?q.atDays[d]:q.at;
 function prio(){
  const t=today(),qs=visibleQuests().filter(q=>!isDone(q));
  if(S.prio?.day===t&&S.quests.some(q=>q.id===S.prio.id))return S.prio.id;
@@ -951,7 +964,7 @@ function plan(){
  for(const c of cal)items.push({s:c.s,e:c.e,k:'cal',c});
  if(work){items.push({s:work[0],e:work[0],k:'mark',t:'Work starts'});items.push({s:work[1],e:work[1],k:'mark',t:'Work ends'})}
  items.push({s:nm,e:nm,k:'now'});
- items.sort((a,b)=>a.s-b.s||(b.k==='now')-(a.k==='now'));
+ items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));
  return {items,nofit,work};
 }
 
@@ -1445,7 +1458,7 @@ function renderPlan(){
   if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
   if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
   if(i.k==='block')return `<li class="k-block"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.b.t)}<small>${i.e-i.s} min · until ${fmtT(i.e)}</small></span><button class="x" data-b="${esc(i.b.id)}" aria-label="Remove">×</button></li>`;
-  const q=i.q;return `<li class="k-${i.k}"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t" data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}<small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · set time':''}${q.work?' · work':''} · +${q.xp} XP</small></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
+  const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${today()}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''} · +${q.xp} XP</small><button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${today()}">🕑 Change time</button></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
  $('nofit').innerHTML=P.nofit.length?`<p class="sub" style="margin:12px 0 4px">${P.work?'Didn’t fit today. Do them if time opens up, or they roll to tomorrow:':'Not scheduled today (day off or no room). Work missions wait for your next workday:'}</p>`+P.nofit.map(q=>`<div class="rw"><div class="t">${esc(q.t)}<small style="display:block;color:var(--mute);font-weight:600">${q.min} min · +${q.xp} XP</small></div><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></div>`).join(''):'';
  const wk=S.log.filter(e=>e.kind==='interrupt'&&dstr(new Date(e.ts))>=weekKey()).reduce((a,e)=>a+(e.mins||0),0);
  $('lostmsg').textContent=`Interruptions: ${lost} min today, ${wk} min this week. Logging one earns 5 XP.`;
@@ -2039,15 +2052,15 @@ function deadlinesOn(d){return (S.board||[]).filter(b=>b.due===d&&b.col!=='done'
 function planDay(d){
  const wake=toMin(S.dayc.wake),sleep=toMin(S.dayc.sleep),work=workOn(d),off=S.off.includes(d);
  const cal=off?[]:S.cal.filter(c=>c.date===d),blocks=S.blocks.filter(b=>b.day===d);
- const qs=questsOn(d);const fixed=qs.filter(q=>q.at).map(q=>[toMin(q.at),toMin(q.at)+q.min]);
+ const qs=questsOn(d);const fixed=qs.filter(q=>atFor(q,d)).map(q=>[toMin(atFor(q,d)),toMin(atFor(q,d))+q.min]);
  const busy=[...cal.map(c=>[c.s,c.e]),...blocks.map(b=>[b.s,b.e]),...fixed];
  const personal=subtract([[wake,sleep]],[...(work?[work]:[]),...busy]),workR=work?subtract([work],busy):[];
  const items=[],nofit=[];
- for(const q of qs.filter(q=>!q.at).sort((a,b)=>b.xp-a.xp)){if(q.work&&!work){nofit.push(q);continue}const z=q.work&&work?workR:personal;const i=z.findIndex(([s,e])=>e-s>=q.min);if(i<0){nofit.push(q);continue}const [s,e]=z[i];items.push({s,e:s+q.min,k:'m',q});z.splice(i,1,...(e-(s+q.min+5)>=5?[[s+q.min+5,e]]:[]))}
- for(const q of qs.filter(q=>q.at))items.push({s:toMin(q.at),e:toMin(q.at)+q.min,k:'fixed',q});
+ for(const q of qs.filter(q=>!atFor(q,d)).sort((a,b)=>b.xp-a.xp)){if(q.work&&!work){nofit.push(q);continue}const z=q.work&&work?workR:personal;const i=z.findIndex(([s,e])=>e-s>=q.min);if(i<0){nofit.push(q);continue}const [s,e]=z[i];items.push({s,e:s+q.min,k:'m',q});z.splice(i,1,...(e-(s+q.min+5)>=5?[[s+q.min+5,e]]:[]))}
+ for(const q of qs.filter(q=>atFor(q,d)))items.push({s:toMin(atFor(q,d)),e:toMin(atFor(q,d))+q.min,k:'fixed',q});
  for(const b of blocks)items.push({s:b.s,e:b.e,k:'block',b});for(const c of cal)items.push({s:c.s,e:c.e,k:'cal',c});
  if(work){items.push({s:work[0],e:work[0],k:'mark',t:'Work starts'});items.push({s:work[1],e:work[1],k:'mark',t:'Work ends'})}
- items.sort((a,b)=>a.s-b.s);return {items,nofit,work,off,cal,dl:deadlinesOn(d),qs}}
+ items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));return {items,nofit,work,off,cal,dl:deadlinesOn(d),qs}}
 const dLong=d=>parseD(d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 function renderSched(){
  if(!pv.d)pv.d=today();const t=today(),isT=pv.mode==='day'&&pv.d===t;
@@ -2063,7 +2076,7 @@ function renderSched(){
    if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
    if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
    if(i.k==='block')return `<li class="k-block"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.b.t)}<small>until ${fmtT(i.e)}</small></span><span></span></li>`;
-   const q=i.q;return `<li class="k-${i.k}"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t" data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}<small>${q.min} min · ${AN[q.area]}${q.work?' · work':''}${q.rep==='week3'?' · lift day':''} · +${q.xp} XP</small></span><span></span></li>`}).join('')||'<li><span></span><span></span><span class="t" style="color:var(--mute)">Nothing planned.</span></li>'}</ul>${P.nofit.length?`<p class="sub" style="margin:10px 0 4px">${P.off?'Waiting for your next workday:':'Won’t fit that day as planned:'} ${P.nofit.map(q=>esc(q.t)).join(', ')}</p>`:''}`;
+   const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${pv.d}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''}${q.rep==='week3'?' · lift day':''} · +${q.xp} XP</small><button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${pv.d}">🕑 Change time</button></span><span></span></li>`}).join('')||'<li><span></span><span></span><span class="t" style="color:var(--mute)">Nothing planned.</span></li>'}</ul>${P.nofit.length?`<p class="sub" style="margin:10px 0 4px">${P.off?'Waiting for your next workday:':'Won’t fit that day as planned:'} ${P.nofit.map(q=>esc(q.t)).join(', ')}</p>`:''}`;
   return}
  $('pinfo').innerHTML='';
  if(pv.mode==='week'){const m=monOf(pv.d);$('plabel').textContent=(m===weekKey()?'This week':m===addD(weekKey(),7)?'Next week':'Week of '+parseD(m).toLocaleDateString(undefined,{month:'short',day:'numeric'}));
@@ -2080,6 +2093,25 @@ $('pprev').onclick=()=>{pv.d=pv.mode==='day'?addD(pv.d,-1):pv.mode==='week'?addD
 $('pnext').onclick=()=>{pv.d=pv.mode==='day'?addD(pv.d,1):pv.mode==='week'?addD(pv.d,7):dstr(new Date(parseD(pv.d).getFullYear(),parseD(pv.d).getMonth()+1,1));renderSched()};
 $('ptoday').onclick=()=>{pv.d=today();renderSched()};
 $('pother').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q);return}const b=e.target.closest('[data-day]');if(b){pv.mode='day';pv.d=b.dataset.day;renderSched();$('sched').scrollIntoView({behavior:'smooth',block:'start'})}};
+
+/* move a mission: Change time button, or drag its time up/down */
+let tmQ=null,tmD='';
+function pinAt(q,d,hm){const was=JSON.stringify({at:q.at,atToday:q.atToday,atDays:q.atDays});
+ if(q.rep==='once'){q.at=hm;if(q.day!==d&&!q.done)q.day=d}else if(d===today())q.atToday={day:d,at:hm};else{q.atDays=q.atDays||{};q.atDays[d]=hm}
+ commit();toast(hm?`${q.t} pinned at ${fmtT(toMin(hm))}${d!==today()?' on '+dayWord(d):''}`:`${q.t}: the plan picks the time`,()=>{const o=JSON.parse(was);q.at=o.at;q.atToday=o.atToday;q.atDays=o.atDays;if(!o.atToday)delete q.atToday;if(!o.atDays)delete q.atDays;commit()})}
+function openTm(q,d,s){tmQ=q;tmD=d;$('tmodh').textContent=q.t;$('tmodsub').textContent=(d===today()?'Today':dayWord(d))+`. It stays at this time when the plan rebuilds.${q.rep!=='once'?' Only for this day; it repeats at its usual time otherwise.':''}`;$('tmodat').value=hhmm(s);$('tmod').classList.add('on');setTimeout(()=>$('tmodat').focus(),50)}
+$('tmodx').onclick=()=>$('tmod').classList.remove('on');
+$('tmodsave').onclick=()=>{if(!tmQ||!$('tmodat').value)return;$('tmod').classList.remove('on');pinAt(tmQ,tmD,$('tmodat').value)};
+$('tmodauto').onclick=()=>{if(!tmQ)return;$('tmod').classList.remove('on');pinAt(tmQ,tmD,'')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;const q=S.quests.find(x=>x.id===b.dataset.tm);if(!q)return;const li=b.closest('li');openTm(q,b.dataset.day,+(li?.querySelector('time')?.dataset.s||nowMin()))});
+(function(){let dr=null;
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest('time.drag');if(!t)return;const li=t.closest('li');const q=S.quests.find(x=>x.id===li.dataset.mq);if(!q)return;
+  dr={t,li,q,d:li.dataset.md,y:e.clientY,s0:+t.dataset.s,m:+t.dataset.s,moved:false};try{t.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!dr)return;const dy=e.clientY-dr.y;if(Math.abs(dy)>6)dr.moved=true;if(!dr.moved)return;
+  dr.m=Math.max(0,Math.min(1435,dr.s0+Math.round(dy/2/5)*5));dr.li.classList.add('dragging');dr.t.firstChild.textContent=fmtT(dr.m);e.preventDefault()},{passive:false});
+ const end=()=>{if(!dr)return;const x=dr;dr=null;x.li.classList.remove('dragging');if(!x.moved){openTm(x.q,x.d,x.s0);return}if(x.m!==x.s0)pinAt(x.q,x.d,hhmm(x.m));else renderPlan()};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(dr){dr.li.classList.remove('dragging');dr=null;renderPlan()}});
+})();
 
 /* doing the real thing checks off the matching daily mission */
 function autoDone(id,re){try{const q=visibleQuests().find(q=>!isDone(q)&&(q.id===id||re.test(q.t)));if(q)setTimeout(()=>{if(!isDone(q))completeQuest(q)},400)}catch(e){}}
