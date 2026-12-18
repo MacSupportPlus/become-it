@@ -229,7 +229,7 @@ input::-webkit-date-and-time-value{text-align:start}
 .feels button small{display:block;font-weight:600;color:var(--mute);font-size:13px}
 .feels button[data-f=nervous]{border-left:5px solid var(--gold)}.feels button[data-f=dread]{border-left:5px solid var(--coral)}
 .feels button[data-f=great]{border-left:5px solid var(--ok)}.feels button[data-f=okay]{border-left:5px solid #6fd3ff}
-.ipc{border-color:var(--gold)!important}.ipc .rw .t small{display:block;color:var(--mute);font-weight:600}.ipc .rw{gap:8px;flex-wrap:wrap}.ipc .ipa{display:flex;gap:6px;flex:0 0 auto}.ipc .ipa button{min-height:36px;padding:0 10px;font-size:13px}
+.ipc{border-color:var(--gold)!important}.wtc{border-color:#7a8cff!important}.wtc .rw{gap:8px;flex-wrap:wrap}.wtc .rw .t small{display:block;color:var(--mute);font-weight:600}.wtc .ipa{display:flex;gap:6px;flex-wrap:wrap}.wtc .ipa button{min-height:36px;padding:0 10px;font-size:13px}.ipc .rw .t small{display:block;color:var(--mute);font-weight:600}.ipc .rw{gap:8px;flex-wrap:wrap}.ipc .ipa{display:flex;gap:6px;flex:0 0 auto}.ipc .ipa button{min-height:36px;padding:0 10px;font-size:13px}
 .tlst{display:inline-flex;gap:6px;flex-wrap:wrap}.tlst .startb{margin-top:4px;min-height:32px;padding:0 10px}.ipb{color:var(--gold);font-weight:700}
 .startb{min-height:36px;padding:0 10px;font-size:13px;background:var(--teal);color:#fff}
 .pep{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel2);border-radius:14px;padding:12px;margin:10px 0}
@@ -294,6 +294,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <div class="chal" id="chal"></div>
   </div>
   <div class="card ipc" id="inprog" hidden></div>
+  <div class="card wtc" id="waitc" hidden></div>
   <h2 id="todayh">Checklist</h2>
   <p class="sub" id="todaysub"></p>
   <ul class="quests" id="qlist"></ul>
@@ -319,6 +320,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   <h2>Today’s plan</h2>
   <p class="sub" id="plansub"></p>
   <div class="card ipc" id="inprog2" hidden></div>
+  <div class="card wtc" id="waitc2" hidden></div>
   <div class="card">
    <h3 style="margin-bottom:10px">Got pulled into something?</h3>
    <div class="quick" id="quick"></div>
@@ -548,6 +550,14 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <label for="tmodat">Start at</label><input id="tmodat" type="time">
  <div class="row" style="margin-top:12px"><button class="go" type="button" id="tmodsave">Pin it here</button><button type="button" id="tmodauto">Let the plan pick</button><button type="button" id="tmodx">Cancel</button></div>
 </div></div>
+<div class="modal" id="wmod" role="dialog" aria-modal="true" aria-labelledby="wmodh"><div>
+ <p class="hud" style="font-size:20px;color:#9aa7ff;margin:0">WAITING ON SOMEONE</p>
+ <h2 id="wmodh" style="font-size:24px"></h2>
+ <p class="sub" style="margin:6px 0 10px">It leaves your plan until it comes back to you. Set a follow-up and it shows up on your schedule at that time.</p>
+ <div class="row"><div style="flex:1 1 160px"><label for="wwho">Waiting on</label><input id="wwho" placeholder="Sam, the vendor, IT…"></div><div style="flex:2 1 200px"><label for="wnote">For what (optional)</label><input id="wnote" placeholder="Sign-off on the design"></div></div>
+ <div class="row" style="margin-top:8px"><div style="flex:1 1 150px"><label for="wfu">Follow up</label><select id="wfu"><option value="none">No follow-up</option><option value="t0">Later today</option><option value="t1">Tomorrow</option><option value="t2">In 2 days</option><option value="pick">Pick a day…</option></select></div><div id="wfudb" hidden style="flex:1 1 150px"><label for="wfuday">Day</label><input id="wfuday" type="date"></div><div style="flex:0 1 140px" id="wfuatb"><label for="wfuat">At</label><input id="wfuat" type="time"></div></div>
+ <div class="row" style="margin-top:12px"><button class="go" type="button" id="wsave">Save</button><button type="button" id="wend" hidden>Not waiting anymore</button><button type="button" id="wx">Cancel</button></div>
+</div></div>
 <div class="modal" id="fumod" role="dialog" aria-modal="true" aria-labelledby="fuh"><div>
  <p class="hud" style="font-size:20px;color:var(--gold);margin:0">NEXT STEP</p>
  <h2 id="fuh" style="font-size:24px"></h2>
@@ -582,7 +592,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <p class="sub" id="eaimsg" style="margin:6px 0 0"></p>
  <div class="row" style="margin-top:12px"><button class="go" type="button" id="esave">Save</button></div>
  <div class="row" id="edonebox" style="margin-top:10px;align-items:end"><div style="flex:0 1 150px"><label for="edoneat">Already did it at</label><input id="edoneat" type="time"></div><button type="button" id="edone">Mark done at that time</button></div>
- <div class="row" style="margin-top:10px"><button type="button" id="eauto">Let the plan pick a time</button><button type="button" id="eskip">Skip today</button><button type="button" id="etom">Move to tomorrow</button></div>
+ <div class="row" style="margin-top:10px"><button type="button" id="ewait">⏳ Waiting on someone</button><button type="button" id="eauto">Let the plan pick a time</button><button type="button" id="eskip">Skip today</button><button type="button" id="etom">Move to tomorrow</button></div>
  <div class="row" style="margin-top:10px"><button type="button" id="ealways" hidden>Use this time every day</button><button type="button" id="ereset" hidden>Clear today’s time</button><button type="button" id="ebet" hidden>Move note to Bet book</button><button type="button" id="edel">Delete mission</button><button type="button" id="ex">Close</button></div>
 </div></div>
 <div class="modal" id="after" role="dialog" aria-modal="true" aria-labelledby="afterh"><div>
@@ -933,14 +943,28 @@ function activeToday(q){const t=today();if(q.work&&q.rep!=='once'&&S.off.include
 const liftCount=q=>(q.wdone||[]).filter(d=>d>=weekKey()&&d!==today()).length+(q.done===today()?1:0);
 const isDone=q=>q.rep==='once'?!!q.done:q.done===today();
 /* in progress: started and not finished. Once-missions stay in progress across days until done or paused; repeating ones only for the day */
-const inProg=q=>!!q.started&&!isDone(q)&&(q.fday===today()||q.rep==='once');
+const inProg=q=>!!q.started&&!q.wait&&!isDone(q)&&(q.fday===today()||q.rep==='once');
 function agoTxt(ts){const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return 'just now';if(m<60)return m+' min ago';if(m<1440&&dstr(new Date(ts))===today())return Math.round(m/60)+' h ago';const d=Math.round((parseD(today())-parseD(dstr(new Date(ts))))/864e5);return d===1?'yesterday':d+' days ago'}
 function inProgHtml(){const L=S.quests.filter(inProg).sort((a,b)=>a.started-b.started);if(!L.length)return '';
  const old=L.filter(q=>q.fday!==today()).length;
- return `<h3 style="margin-bottom:4px">In progress (${L.length})</h3><p class="sub" style="margin:0 0 6px">${old?`<b class="ipb">${old} started on an earlier day.</b> Finish it or pause it so nothing hangs.`:'Finish what you start. Tap Finish when it’s done, or Pause to put it back on the list.'}</p>`+L.map(q=>`<div class="rw" data-ip="${esc(q.id)}"><div class="t" style="flex:1 1 180px">${esc(q.t)}<small>Started ${agoTxt(q.started)}${q.fday!==today()?' ⚠':''} · ${q.min} min · +${q.xp} XP${q.step1?' · first step: '+esc(q.step1):''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''}</small></div><div class="ipa"><button type="button" class="go" data-ipf="1">✓ Finish</button><button type="button" data-ipp="1">Pause</button></div></div>`).join('')}
-function renderInProg(){const h=inProgHtml();for(const id of ['inprog','inprog2']){const el=$(id);if(!el)continue;el.innerHTML=h;el.hidden=!h}}
+ return `<h3 style="margin-bottom:4px">In progress (${L.length})</h3><p class="sub" style="margin:0 0 6px">${old?`<b class="ipb">${old} started on an earlier day.</b> Finish it or pause it so nothing hangs.`:'Finish what you start. Tap Finish when it’s done, or Pause to put it back on the list.'}</p>`+L.map(q=>`<div class="rw" data-ip="${esc(q.id)}"><div class="t" style="flex:1 1 180px">${esc(q.t)}<small>Started ${agoTxt(q.started)}${q.fday!==today()?' ⚠':''} · ${q.min} min · +${q.xp} XP${q.step1?' · first step: '+esc(q.step1):''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''}</small></div><div class="ipa"><button type="button" class="go" data-ipf="1">✓ Finish</button><button type="button" data-ipp="1">Pause</button><button type="button" data-ipw="1">⏳ Waiting</button></div></div>`).join('')}
+function renderInProg(){const h=inProgHtml();for(const id of ['inprog','inprog2']){const el=$(id);if(!el)continue;el.innerHTML=h;el.hidden=!h}
+ const w=waitHtml();for(const id of ['waitc','waitc2']){const el=$(id);if(!el)continue;el.innerHTML=w;el.hidden=!w}}
+const fuWhen=w=>w.fuDay?`${w.fuDay===today()?'today':dayWord(w.fuDay)}${w.fuAt?' at '+fmtT(toMin(w.fuAt)):''}`:'';
+const fuDue=w=>!!w.fuDay&&(w.fuDay<today()||w.fuDay===today()&&(!w.fuAt||toMin(w.fuAt)<=nowMin()));
+function waitHtml(){const L=S.quests.filter(q=>q.wait&&!isDone(q)).sort((a,b)=>(a.wait.fuDay||'9')+(a.wait.fuAt||'')<(b.wait.fuDay||'9')+(b.wait.fuAt||'')?-1:1);if(!L.length)return '';
+ const due=L.filter(q=>fuDue(q.wait)).length;
+ return `<h3 style="margin-bottom:4px">Waiting on others (${L.length})</h3><p class="sub" style="margin:0 0 6px">${due?`<b class="ipb">${due} follow-up${due>1?'s':''} due now.</b> `:''}These are off your plan until they come back to you.</p>`+L.map(q=>{const w=q.wait;return `<div class="rw" data-wq="${esc(q.id)}"><div class="t" style="flex:1 1 180px">${esc(q.t)}<small>⏳ Waiting on ${esc(w.who||'someone')}, asked ${agoTxt(w.since)}${w.note?' · '+esc(w.note):''}${w.fuDay?` · <span style="${fuDue(w)?'color:var(--gold);font-weight:800':''}">follow up ${fuWhen(w)}${fuDue(w)?' (now)':''}</span>`:''}</small></div><div class="ipa"><button type="button" class="go" data-wback="1">They came through</button><button type="button" data-wedit="1">Edit</button><button type="button" data-wdone="1">✓ Done</button></div></div>`}).join('')}
+function clearFu(q){const f=q.wait?.fuId&&S.quests.find(x=>x.id===q.wait.fuId);if(f&&!f.done)S.quests.splice(S.quests.indexOf(f),1)}
+function setWait(q,who,note,fuDay,fuAt){const old=q.wait;clearFu(q);
+ q.wait={who:who||'someone',note:note||'',since:old?.since||Date.now(),fuDay:fuDay||'',fuAt:fuAt||'',fuId:''};
+ if(fuDay){const f={id:uid(),t:`Follow up with ${q.wait.who}: ${q.t}`.slice(0,120),area:'people',xp:10,min:10,at:fuAt||'',rep:'once',work:!!q.work,tag:q.tag||'',done:'',day:fuDay,from:q.id,fromT:q.t,wfu:q.id};S.quests.push(f);q.wait.fuId=f.id}}
+function endWait(q,msg){const w=q.wait;clearFu(q);delete q.wait;commit();toast(msg||'Back on your list',()=>{q.wait=w;if(w.fuDay)setWait(q,w.who,w.note,w.fuDay,w.fuAt);commit()})}
+let wQ=null;
+function openWait(q){wQ=q;const w=q.wait||{};$('wmodh').textContent=q.t;$('wwho').value=w.who&&w.who!=='someone'?w.who:'';$('wnote').value=w.note||'';
+ $('wfu').value=w.fuDay?'pick':'t1';$('wfuday').value=w.fuDay||ymd(1);$('wfuat').value=w.fuAt||'10:00';$('wfudb').hidden=!w.fuDay;$('wend').hidden=!q.wait;$('wmod').classList.add('on');setTimeout(()=>$('wwho').focus(),50)}
 function pauseQ(q){const old={started:q.started,fday:q.fday,feel:q.feel,step1:q.step1};q.started=0;q.fday='';commit();toast('Paused. It’s back on your list.',()=>{Object.assign(q,old);commit()})}
-const visibleQuests=()=>S.quests.filter(q=>activeToday(q)&&q.skip!==today());
+const visibleQuests=()=>S.quests.filter(q=>activeToday(q)&&q.skip!==today()&&!q.wait);
 const atOf=q=>q.atToday?.day===today()?q.atToday.at:q.at;
 const tlRank=i=>i.k==='now'?0:i.k==='mark'?(i.t==='Work ends'?1:2):3;
 const atFor=(q,d)=>d===today()?atOf(q):(q.atDays&&d in q.atDays)?q.atDays[d]:q.at;
@@ -1226,6 +1250,7 @@ function renderHome(){
 }
 function completeQuest(q,ts){
  if(isDone(q)){if(q.wdone)q.wdone=q.wdone.filter(d=>d!==today());const e2=S.log.find(x=>x.id===q.logId);if(e2)reverse(e2);const b2=S.log.find(x=>x.id===q.braveId);if(b2)reverse(b2);q.braveId='';q.done='';q.logId='';commit();toast('Mission undone, XP returned');return}
+ if(q.wait){clearFu(q);delete q.wait}
  const p=prio()===q.id;const e2=award(q.xp*(p?2:1),q.area,'Mission complete: '+q.t,'quest',ts?{ts}:{});if(p)e2.prio=true;if(q.xp>=100)e2.boss=true;const brave=q.fday===today()&&(q.feel==='nervous'||q.feel==='dread');e2.feel=q.fday===today()?q.feel:'';
  if(brave){const bb=award(q.feel==='dread'?20:10,q.area,'Bravery bonus: did it anyway ('+q.t+')','brave');bb.feel=q.feel;q.braveId=bb.id}
  q.done=today();q.logId=e2.id;if(q.rep==='week3'){q.wdone=[...(q.wdone||[]).filter(d=>d!==today()&&d>=ymd(-14)),today()]}if(brave)setTimeout(()=>askAfter(q,e2),900);if(q.step){const st=S.board.find(b=>b.id===q.step[0])?.steps.find(x=>x.id===q.step[1]);if(st)st.done=true}sfx(p||q.xp>=100?'big':'');loot();commit();toast('Mission complete',()=>{if(isDone(q))completeQuest(q)},['+ Next step',()=>openFu(q)]);
@@ -1270,6 +1295,7 @@ $('eai').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitl
 $('eaisteps').onclick=async()=>{const q=editQ;if(!q)return;const tmp={...q,t:$('etitle').value.trim()||q.t,note:$('enote').value,subs:eSubs};const r=await aiScore(tmp,{steps:true});if(!r)return;
  for(const t of (r.steps||[]).slice(0,8))if(!eSubs.some(x=>x.t===t))eSubs.push({id:uid(),t:String(t).slice(0,120),done:false});drawSubs();
  if(SZ[r.size])$('esize').value=SZ[r.size];if(+r.minutes>0)$('emin').value=Math.round(+r.minutes);$('eaimsg').textContent=`Added ${(r.steps||[]).length} steps and re-scored it: ${r.size}, about ${r.minutes} min. Tap Save to keep it.`};
+$('ewait').onclick=()=>{const q=editQ;if(q)openWait(q)};
 $('esave').onclick=()=>{const q=editQ;if(!q)return;const oldT=q.t;readEdit(q);applySubs(q);const a=$('eat').value,curAt=atOf(q)||'';if(a&&a!==curAt){if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a}}closeEdit();commit();toast('Mission saved');
  if(q.t!==oldT&&!q.aiLocked)aiScore(q,{quiet:true}).then(r=>{if(r&&SZ[r.size]){q.xp=SZ[r.size];if(+r.minutes>0)q.min=Math.round(+r.minutes);commit();toast(`Claude re-scored it: ${r.size}, +${q.xp} XP`)}})};
 $('ereset').onclick=()=>{const q=editQ;if(!q)return;delete q.atToday;closeEdit();commit();toast('Back to its usual time')};
@@ -1431,7 +1457,7 @@ Areas: body (health, fitness, food, sleep), mind (reading, learning, study), mon
 Sizes by effort: tiny (<10 min, trivial), small (10-20 min), medium (20-60 min), big (1-3 h or hard), boss (very hard or long, dreaded).
 The note may also report things ALREADY DONE that should be logged, not scheduled, like "log that I read chapter 2 of my book and the main idea was…", "I just called Mom, she's moving in March", "ate a burrito for lunch". Put those in "logs", never in "tasks". Keep every detail they said in "details" (their own words, lightly cleaned, nothing dropped). Books on their reading shelf: ${JSON.stringify((S.books||[]).filter(b=>!b.done).map(b=>({id:b.id,title:b.t})))}.
 The note may instead (or also) ask to change existing missions, like "skip lifting tonight", "move my run to 7am", "push the report to tomorrow", "cancel reading today". Existing missions today: ${JSON.stringify(visibleQuests().map(q=>({id:q.id,title:q.t,at:atOf(q)||null})))}.
-Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"logs":[{"title":"short past-tense summary","details":"everything else they said, in full","area":"...","kind":"did"|"food"|"person"|"remember"|"idea"|"read","minutesAgo":number or 0,"book":"shelf book id if it is about one of those books else null","chapter":"Ch. 2 or Pages 10-30 or null"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete","at":"HH:MM or null"}]}. Do not create a new task for something that is a change to an existing mission.
+Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"logs":[{"title":"short past-tense summary","details":"everything else they said, in full","area":"...","kind":"did"|"food"|"person"|"remember"|"idea"|"read","minutesAgo":number or 0,"book":"shelf book id if it is about one of those books else null","chapter":"Ch. 2 or Pages 10-30 or null"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete"|"wait","at":"HH:MM or null","who":"for wait: who they are waiting on","note":"for wait: what for, or null","followup_date":"for wait: YYYY-MM-DD to follow up or null"}]}. Use "wait" when they say they are waiting on someone for an existing mission (it may include when to follow up; put that time in "at").. Do not create a new task for something that is a change to an existing mission.
 Note: ${text}`,{modelTier:'quick'});
   if(Array.isArray(r?.tasks)&&r.tasks.length)tasks=r.tasks;
   if(Array.isArray(r?.changes)&&r.changes.length)changes=r.changes;
@@ -1448,7 +1474,7 @@ Note: ${text}`,{modelTier:'quick'});
   commit();$('smartmsg').textContent='Logged: '+said.join(' · ')+'. Every detail is in your Log.';if(!tasks?.length&&!changes?.length){$('smartq').value='';smartBusy=false;return}}
  if(!tasks&&!changes){const m=text.match(/^\s*(skip|cancel|move|push|reschedule|delay)\b/i);if(m){const words=text.toLowerCase().replace(/lifting/,'lift').replace(/running/,'run').split(/\W+/).filter(w=>w.length>2&&!['skip','cancel','move','push','tonight','today','tomorrow','reschedule','delay','the','my'].includes(w));const q=visibleQuests().find(q=>words.some(w=>q.t.toLowerCase().includes(w)));if(q){const at=text.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);let h=at?+at[1]:0;if(at&&(at[3]||'').toLowerCase()==='pm'&&h<12)h+=12;if(at&&!at[3]&&h<7)h+=12;changes=[{id:q.id,action:at?'time':/tomorrow/i.test(text)?'tomorrow':'skip',at:at?pad(h)+':'+(at[2]||'00'):null}]}}}
  if(changes?.length){const done=[];for(const c of changes){const q=S.quests.find(x=>x.id===c.id);if(!q)continue;
-   if(c.action==='skip'){skipQ(q);done.push('Skipped '+q.t)}else if(c.action==='tomorrow'){tomorrowQ(q);done.push('Moved '+q.t+' to tomorrow')}else if(c.action==='delete'){delQuest(q);done.push('Deleted '+q.t)}else if(c.action==='time'&&/^\d{1,2}:\d{2}$/.test(c.at||'')){const a=c.at.padStart(5,'0');if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a};done.push(q.t+' moved to '+fmtT(toMin(a)))}}
+   if(c.action==='skip'){skipQ(q);done.push('Skipped '+q.t)}else if(c.action==='tomorrow'){tomorrowQ(q);done.push('Moved '+q.t+' to tomorrow')}else if(c.action==='delete'){delQuest(q);done.push('Deleted '+q.t)}else if(c.action==='wait'){const fd=/^\d{4}-\d{2}-\d{2}$/.test(c.followup_date||'')&&c.followup_date>=today()?c.followup_date:/^\d{1,2}:\d{2}$/.test(c.at||'')?today():'';setWait(q,String(c.who||'someone').slice(0,60),String(c.note||'').slice(0,120),fd,fd&&/^\d{1,2}:\d{2}$/.test(c.at||'')?c.at.padStart(5,'0'):'');done.push(`${q.t}: waiting on ${q.wait.who}${fd?', follow up '+fuWhen(q.wait):''}`)}else if(c.action==='time'&&/^\d{1,2}:\d{2}$/.test(c.at||'')){const a=c.at.padStart(5,'0');if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a};done.push(q.t+' moved to '+fmtT(toMin(a)))}}
   commit();$('smartmsg').textContent=(logs?.length?$('smartmsg').textContent+' ':'')+done.join(' · ')+'.';if(!tasks?.length){$('smartq').value='';smartBusy=false;return}}
  if(!tasks)tasks=quickParse(text);
  const one=tasks.length===1?parseDay(text):null,isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&x>=today();
@@ -1511,7 +1537,7 @@ const setToday=()=>{if($('tws').value&&$('twe').value){S.wt={day:today(),s:$('tw
 $('tws').onchange=setToday;$('twe').onchange=setToday;
 $('twoff').onclick=()=>{S.wt={day:today(),off:true};commit();toast('Day off. Plan re-built')};
 $('twclear').onclick=()=>{delete S.wt;commit()};
-$('inprog').onclick=$('inprog2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-ip]').dataset.ip);if(!q)return;if(b.dataset.ipf)completeQuest(q);else if(b.dataset.ipp)pauseQ(q)};
+$('inprog').onclick=$('inprog2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-ip]').dataset.ip);if(!q)return;if(b.dataset.ipf)completeQuest(q);else if(b.dataset.ipp)pauseQ(q);else if(b.dataset.ipw)openWait(q)};
 $('tl').onclick=$('nofit').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q);return}const b=e.target.closest('button');if(!b)return;
  if(b.dataset.q){const q=S.quests.find(x=>x.id===b.dataset.q);if(q)completeQuest(q)}
  if(b.dataset.st){const q=S.quests.find(x=>x.id===b.dataset.st);if(q)openFeel(q);return}
@@ -2113,6 +2139,7 @@ const monOf=d=>{const x=parseD(d);x.setDate(x.getDate()-((x.getDay()+6)%7));retu
 function workOn(d){if(d===today())return workToday();if(S.off.includes(d))return null;const w=S.work.days[parseD(d).getDay()];return w&&w.on?[toMin(w.s),toMin(w.e)]:null}
 function liftDays(q){const left=Math.max(0,3-liftCount(q));const days=[];for(let d=addD(today(),1);d<addD(weekKey(),7);d=addD(d,1))days.push(d);const pick=[...days.filter((_,i)=>i%2===0),...days.filter((_,i)=>i%2===1)].slice(0,left);return pick}
 function questsOn(d){const wd=parseD(d).getDay(),off=S.off.includes(d);return S.quests.filter(q=>{
+ if(q.wait)return false;
  if(q.work&&q.rep!=='once'&&off)return false;
  if(q.rep==='daily')return true;if(q.rep==='weekdays')return wd>0&&wd<6;
  if(q.rep==='week3')return monOf(d)===weekKey()?liftDays(q).includes(d):(wd===1||wd===3||wd===5);
@@ -2170,6 +2197,16 @@ function pinAt(q,d,hm){const was=JSON.stringify({at:q.at,atToday:q.atToday,atDay
  commit();toast(hm?`${q.t} pinned at ${fmtT(toMin(hm))}${d!==today()?' on '+dayWord(d):''}`:`${q.t}: the plan picks the time`,()=>{const o=JSON.parse(was);q.at=o.at;q.atToday=o.atToday;q.atDays=o.atDays;if(!o.atToday)delete q.atToday;if(!o.atDays)delete q.atDays;commit()})}
 function openTm(q,d,s){tmQ=q;tmD=d;$('tmodh').textContent=q.t;$('tmodsub').textContent=(d===today()?'Today':dayWord(d))+`. It stays at this time when the plan rebuilds.${q.rep!=='once'?' Only for this day; it repeats at its usual time otherwise.':''}`;$('tmodat').value=hhmm(s);$('tmod').classList.add('on');setTimeout(()=>$('tmodat').focus(),50)}
 $('tmodx').onclick=()=>$('tmod').classList.remove('on');
+$('wx').onclick=()=>$('wmod').classList.remove('on');
+$('wfu').onchange=()=>{const v=$('wfu').value;$('wfudb').hidden=v!=='pick';$('wfuatb').hidden=v==='none';if(v==='t0'){const m=Math.min(toMin(S.dayc.sleep)-30,nowMin()+120);$('wfuat').value=hhmm(Math.ceil(m/15)*15)}};
+$('wend').onclick=()=>{const q=wQ;$('wmod').classList.remove('on');if(q&&q.wait)endWait(q)};
+$('wsave').onclick=()=>{const q=wQ;if(!q)return;const v=$('wfu').value;
+ const day=v==='none'?'':v==='t0'?today():v==='t1'?ymd(1):v==='t2'?ymd(2):($('wfuday').value>=today()?$('wfuday').value:ymd(1));
+ const at=v==='none'?'':$('wfuat').value;
+ setWait(q,$('wwho').value.trim(),$('wnote').value.trim(),day,at);$('wmod').classList.remove('on');if($('edit').classList.contains('on'))closeEdit();commit();
+ toast(`Waiting on ${q.wait.who}${day?'. Follow-up set for '+fuWhen(q.wait):''}`)};
+$('waitc').onclick=$('waitc2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-wq]').dataset.wq);if(!q)return;
+ if(b.dataset.wback)endWait(q,'Back on your list. Finish it!');else if(b.dataset.wedit)openWait(q);else if(b.dataset.wdone){clearFu(q);delete q.wait;completeQuest(q)}};
 let fuQ=null;
 function openFu(q){fuQ=q;$('fuh').textContent='After: '+q.t;$('fut').value='';$('fuday').value='t0';$('fupickb').hidden=true;$('fudate').value=ymd(1);$('fumod').classList.add('on');setTimeout(()=>$('fut').focus(),50)}
 $('fux').onclick=()=>$('fumod').classList.remove('on');
