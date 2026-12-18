@@ -265,7 +265,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   <div class="brief" id="brief"></div>
   <div class="card">
    <h3 style="margin-bottom:4px">Add to-dos</h3>
-   <p class="sub" style="margin:0 0 10px" id="smarthint">Type or talk. Say several at once, like “call the bank, finish the report by 3, gym for an hour”. Change plans the same way: “skip lifting tonight” or “move my run to 7am”.</p>
+   <p class="sub" style="margin:0 0 10px" id="smarthint">Type or talk. Say several at once, like “call the bank, finish the report by 3, gym for an hour”. Change plans the same way: “skip lifting tonight” or “move my run to 7am”. Log what you already did with all the details: “log that I read chapter 2 of my book and…”.</p>
    <form id="smartform" class="smart">
     <label for="smartq" hidden>New to-dos</label>
     <input id="smartq" required placeholder="What do you need to do?" autocomplete="off">
@@ -1399,22 +1399,33 @@ function quickParse(text){
 let smartBusy=false;
 $('smartform').onsubmit=async e=>{e.preventDefault();const text=$('smartq').value.trim();if(!text||smartBusy)return;
  smartBusy=true;$('smartmsg').textContent='Sorting that out…';
- let tasks=null,changes=null;
+ let tasks=null,changes=null,logs=null;
  const sm=navigator.onLine?await getSample():null;
  if(sm){try{
   const r=await sm.json(`Turn this spoken or typed to-do note into separate tasks for a personal planner game. Current local time ${hhmm(nowMin())}, ${new Date().toDateString()} (${today()}). The next 7 days: ${Array.from({length:7},(_,i)=>addD(today(),i+1)).map(d=>parseD(d).toLocaleDateString('en-US',{weekday:'long'})+' '+d).join(', ')}.
 Areas: body (health, fitness, food, sleep), mind (reading, learning, study), money (bills, budget, bank, sports analysis), people (calls, family, friends, networking, meetings with people), craft (work output, building, creating, chores, errands), vision (planning, journaling, goals).
 Sizes by effort: tiny (<10 min, trivial), small (10-20 min), medium (20-60 min), big (1-3 h or hard), boss (very hard or long, dreaded).
+The note may also report things ALREADY DONE that should be logged, not scheduled, like "log that I read chapter 2 of my book and the main idea was…", "I just called Mom, she's moving in March", "ate a burrito for lunch". Put those in "logs", never in "tasks". Keep every detail they said in "details" (their own words, lightly cleaned, nothing dropped). Books on their reading shelf: ${JSON.stringify((S.books||[]).filter(b=>!b.done).map(b=>({id:b.id,title:b.t})))}.
 The note may instead (or also) ask to change existing missions, like "skip lifting tonight", "move my run to 7am", "push the report to tomorrow", "cancel reading today". Existing missions today: ${JSON.stringify(visibleQuests().map(q=>({id:q.id,title:q.t,at:atOf(q)||null})))}.
-Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete","at":"HH:MM or null"}]}. Do not create a new task for something that is a change to an existing mission.
+Return JSON only: {"tasks":[{"title":"short imperative title","area":"...","size":"...","minutes":estimated whole minutes,"work":true if it is part of their job,"at":"HH:MM" 24h only if a specific time was said else null,"date":"YYYY-MM-DD" if a day was said (today, tomorrow, a weekday name means the next one, "next week" means next Monday, dates like Dec 22 or 12/22) else null,"repeat":"once"|"daily"|"weekdays"}],"logs":[{"title":"short past-tense summary","details":"everything else they said, in full","area":"...","kind":"did"|"food"|"person"|"remember"|"idea"|"read","minutesAgo":number or 0,"book":"shelf book id if it is about one of those books else null","chapter":"Ch. 2 or Pages 10-30 or null"}],"changes":[{"id":"existing mission id","action":"skip"|"tomorrow"|"time"|"delete","at":"HH:MM or null"}]}. Do not create a new task for something that is a change to an existing mission.
 Note: ${text}`,{modelTier:'quick'});
   if(Array.isArray(r?.tasks)&&r.tasks.length)tasks=r.tasks;
   if(Array.isArray(r?.changes)&&r.changes.length)changes=r.changes;
+  if(Array.isArray(r?.logs)&&r.logs.length)logs=r.logs;
  }catch(err){}}
+ if(!logs&&!tasks&&!changes&&/^\s*(log|logged|note that|i (just |already )?(read|finished|did|ate|had|called|talked|met|went|ran))\b/i.test(text))logs=[{title:text.replace(/^\s*(log|note)( that)?\s*/i,''),details:'',kind:/^\s*(?:log\s+(?:that\s+)?)?i (?:just |already )?read\b/i.test(text)?'read':'did',minutesAgo:0}];
+ if(logs?.length){const said=[];for(const l of logs.slice(0,8)){const full=[String(l.title||'').trim(),String(l.details||'').trim()].filter(Boolean).join(': ').slice(0,4000);if(!full)continue;
+   const ts=+l.minutesAgo>0?Date.now()-Math.min(1440,+l.minutesAgo)*60e3:0;
+   let b=(S.books||[]).find(x=>x.id===l.book)||null,ch=l.chapter||'';if(!b&&(l.kind==='read'||/\bread\b/i.test(full))){const bi=bookIn(full);b=bi.b;ch=ch||bi.ch}
+   if(b){addSummary(b,full,ch,{full:1,quiet:1,ts});said.push(`${b.t}${ch?' ('+ch+')':''}, notes saved to your Reading shelf`);continue}
+   const kd=['did','food','person','remember','idea'].includes(l.kind)?l.kind:l.kind==='read'?'read':'did';const kk=KINDS.find(x=>x[0]===kd);
+   const ar=kk&&kk[4]?kk[4]:AN[l.area]?l.area:kd==='read'?'mind':'craft';
+   if(S.lday!==today()){S.lday=today();S.lcount=0}const xp=S.lcount<10?5:0;S.lcount++;award(xp,ar,full,kd,ts?{ts}:{});said.push(String(l.title||full).slice(0,60))}
+  commit();$('smartmsg').textContent='Logged: '+said.join(' · ')+'. Every detail is in your Log.';if(!tasks?.length&&!changes?.length){$('smartq').value='';smartBusy=false;return}}
  if(!tasks&&!changes){const m=text.match(/^\s*(skip|cancel|move|push|reschedule|delay)\b/i);if(m){const words=text.toLowerCase().replace(/lifting/,'lift').replace(/running/,'run').split(/\W+/).filter(w=>w.length>2&&!['skip','cancel','move','push','tonight','today','tomorrow','reschedule','delay','the','my'].includes(w));const q=visibleQuests().find(q=>words.some(w=>q.t.toLowerCase().includes(w)));if(q){const at=text.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);let h=at?+at[1]:0;if(at&&(at[3]||'').toLowerCase()==='pm'&&h<12)h+=12;if(at&&!at[3]&&h<7)h+=12;changes=[{id:q.id,action:at?'time':/tomorrow/i.test(text)?'tomorrow':'skip',at:at?pad(h)+':'+(at[2]||'00'):null}]}}}
  if(changes?.length){const done=[];for(const c of changes){const q=S.quests.find(x=>x.id===c.id);if(!q)continue;
    if(c.action==='skip'){skipQ(q);done.push('Skipped '+q.t)}else if(c.action==='tomorrow'){tomorrowQ(q);done.push('Moved '+q.t+' to tomorrow')}else if(c.action==='delete'){delQuest(q);done.push('Deleted '+q.t)}else if(c.action==='time'&&/^\d{1,2}:\d{2}$/.test(c.at||'')){const a=c.at.padStart(5,'0');if(q.rep==='once')q.at=a;else q.atToday={day:today(),at:a};done.push(q.t+' moved to '+fmtT(toMin(a)))}}
-  commit();$('smartmsg').textContent=done.join(' · ')+'.';if(!tasks?.length){$('smartq').value='';smartBusy=false;return}}
+  commit();$('smartmsg').textContent=(logs?.length?$('smartmsg').textContent+' ':'')+done.join(' · ')+'.';if(!tasks?.length){$('smartq').value='';smartBusy=false;return}}
  if(!tasks)tasks=quickParse(text);
  const one=tasks.length===1?parseDay(text):null,isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&x>=today();
  const added=tasks.slice(0,12).map(t=>{const pd=parseDay(t.title||'');const day=isD(t.date)?t.date:pd&&isD(pd.day)?pd.day:one&&isD(one.day)?one.day:today();return {id:uid(),t:String(t.title||'Task').slice(0,120),area:AN[t.area]?t.area:'craft',xp:SZ[t.size]||25,min:Math.min(480,Math.max(5,Math.round(+t.minutes||30))),at:/^\d{2}:\d{2}$/.test(t.at||'')?t.at:'',rep:['once','daily','weekdays'].includes(t.repeat)?t.repeat:'once',work:!!t.work,done:'',day:(t.repeat&&t.repeat!=='once')?today():day,_pdc:pd?pd.clean:''}}).map(q=>{if(q._pdc&&q.day!==today())q.t=q._pdc.replace(/^\w/,c=>c.toUpperCase()).slice(0,120);delete q._pdc;return q});
@@ -1442,7 +1453,9 @@ $('lform').onsubmit=e=>{e.preventDefault();const t=$('lt').value.trim();if(!t)re
  if(S.lday!==today()){S.lday=today();S.lcount=0}
  const same=todayLog().filter(x=>x.text.toLowerCase()===t.toLowerCase()).length;
  const xp=S.lcount<10&&same<3?5:0;S.lcount++;
- const ts=logWhen(),en=award(xp,k[4]||$('larea').value,t,k[0],ts?{ts}:{});$('lt').value='';$('lwhen').value='0';$('lwhenbox').hidden=true;sfx('');commit();
+ const ts0=logWhen(),bi=/\bread|chapter|finished\b/i.test(t)?bookIn(t):{b:null};
+ if(bi.b&&t.length>=20){addSummary(bi.b,t,bi.ch,{full:1,quiet:1,ts:ts0||0});$('lt').value='';$('lwhen').value='0';$('lwhenbox').hidden=true;sfx('');toast(`Logged, with your notes saved to ${bi.b.t} on the Reading shelf`);return}
+ const ts=ts0,en=award(xp,k[4]||$('larea').value,t,k[0],ts?{ts}:{});$('lt').value='';$('lwhen').value='0';$('lwhenbox').hidden=true;sfx('');commit();
  toast(ts?'Logged for '+new Date(ts).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Logged',()=>{reverse(en);commit()})};
 $('jform').onsubmit=e=>{e.preventDefault();const t=$('jt').value.trim();if(!t)return;
  const first=S.jday!==today();award(first?15:0,'vision','Journal: '+t,'journal');S.jday=today();$('jt').value='';sfx('');commit();toast('Journal saved')};
@@ -1789,6 +1802,17 @@ Answer they got: ${JSON.stringify(x.a.slice(0,2500))}
 Return JSON only: {"q":"question","choices":["4 short options"],"answer":index of the right choice 0-3,"explain":"one sentence why"}`,{modelTier:'default'});
   if(!r||!r.q||!Array.isArray(r.choices)||r.choices.length<2||r.choices[r.answer]==null)return false;
   b.qs=b.qs||[];b.qs.push({id:uid(),qa:x.id,q:String(r.q),choices:r.choices.map(String).slice(0,5),answer:+r.answer,explain:String(r.explain||''),box:0,due:ymd(1),n:0,ok:0});return true}catch(e){return false}}
+async function addSummary(b,text,ch,o={}){
+ const sum={id:uid(),ts:o.ts||Date.now(),text,ch:ch||'',gen:false};b.sums=b.sums||[];b.sums.push(sum);
+ const n=S.log.filter(x=>x.kind==='read'&&x.sum&&dstr(new Date(x.ts))===today()).length;
+ const en=award(n<3?10:0,'mind',o.full?(text.toLowerCase().includes(b.t.toLowerCase())?text:`${b.t}${sum.ch?' ('+sum.ch+')':''}: ${text}`):`Summarized ${b.t}${sum.ch?' ('+sum.ch+')':''}`,'read',o.ts?{ts:o.ts}:{});en.sum=1;en.book=b.id;commit();autoDone('s1',/\bread\b/i);
+ if(!o.quiet)toast('Summary saved. Claude is writing your quiz questions…');const ok=await makeQs(b,sum);commit();
+ if(!o.quiet)toast(ok?'Quiz questions ready. First ones come back tomorrow.':'Saved. Quiz questions need Claude and internet, tap Make questions now later.');return en}
+/* find a shelf book named in free text, plus a chapter like "chapter 2" or "ch. 2" or "pages 10-30" */
+function bookIn(text){const low=text.toLowerCase();const bk=(S.books||[]).filter(b=>!b.done||true).find(b=>{const t=b.t.toLowerCase();return low.includes(t)||(t.split(/\s+/).length>1&&low.includes(t.replace(/^(the|a|an)\s+/,'')))});
+ const own=!bk&&/\b(my book|the book|this book)\b/i.test(text)?[...(S.books||[])].filter(b=>!b.done).sort((a,c)=>(c.sums?.at(-1)?.ts||c.ts)-(a.sums?.at(-1)?.ts||a.ts))[0]:null;
+ const m=text.match(/\b(chapters?|ch\.?|pages?|pp?\.)\s*(\d+(?:\s*(?:-|–|to|and)\s*\d+)?)/i);
+ return {b:bk||own||null,ch:m?(/^p/i.test(m[1])?'Pages ':'Ch. ')+m[2].replace(/\s*(to|–)\s*/,'-'):''}}
 function renderBooks(){
  S.books??=[];const due=dueQs();
  if(!rq)$('rquiz').innerHTML=due.length?`<div class="rw" style="background:var(--panel2);border-radius:10px;padding:10px"><div class="t">${due.length} reading question${due.length>1?'s':''} due today<small style="display:block;color:var(--mute);font-weight:600">From ${[...new Set(due.map(d=>d[0].t))].map(esc).join(', ')}</small></div><button type="button" class="go" id="rqgo">Quiz me</button></div>`:'';
@@ -1816,9 +1840,7 @@ $('bkform').onsubmit=e=>{e.preventDefault();const t=$('bktitle').value.trim();if
 $('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.books.find(x=>x.id===btn.closest('[data-bk]').dataset.bk);if(!b)return;
  if(btn.dataset.bo){bkOpen=bkOpen===b.id?null:b.id;renderBooks();return}
  if(btn.dataset.bsave){const text=$('bks-'+b.id).value.trim();if(text.length<20){toast('Write at least a sentence or two');return}
-  const sum={id:uid(),ts:Date.now(),text,ch:$('bkc-'+b.id).value.trim(),gen:false};b.sums=b.sums||[];b.sums.push(sum);
-  const n=S.log.filter(x=>x.kind==='read'&&x.sum&&dstr(new Date(x.ts))===today()).length;const en=award(n<3?10:0,'mind',`Summarized ${b.t}${sum.ch?' ('+sum.ch+')':''}`,'read');en.sum=1;commit();autoDone('s1',/\bread\b/i);
-  toast('Summary saved. Claude is writing your quiz questions…');const ok=await makeQs(b,sum);commit();toast(ok?'Quiz questions ready. First ones come back tomorrow.':'Saved. Quiz questions need Claude and internet, tap Make questions now later.');return}
+  await addSummary(b,text,$('bkc-'+b.id).value.trim());return}
  if(btn.dataset.bgen){btn.disabled=true;btn.textContent='Working…';let made=0;for(const x of (b.sums||[]).filter(x=>!x.gen))if(await makeQs(b,x))made++;commit();toast(made?'Quiz questions ready':'Needs Claude and internet. Try again later.');return}
  if(btn.dataset.bask){const q=$('bka-'+b.id).value.trim(),out=$('bkao-'+b.id);if(!q)return;
   const sm=navigator.onLine?await getSample():null;if(!sm){out.textContent='Asking needs internet and the Claude app.';return}
