@@ -55,7 +55,9 @@ header{background:var(--teal);border-bottom:4px solid var(--coral)}
 .season .top{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
 .season .bar{height:10px;margin:6px 0 4px}
 .season .bar i{background:var(--coral)}
-@media(max-width:720px){.hero{grid-template-columns:1fr}.avatar{max-width:280px}.callsign{font-size:48px}}
+@media(max-width:720px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:start}.avatar{max-width:112px;border-radius:14px}.callsign{font-size:36px}.stats{gap:14px}}
+body:not([data-tab=home]) header .avatar,body:not([data-tab=home]) header .rankline,body:not([data-tab=home]) #lvlbtn,body:not([data-tab=home]) header .season{display:none}
+body:not([data-tab=home]) .hero{grid-template-columns:1fr;padding-block:10px}body:not([data-tab=home]) .callsign{font-size:28px}body:not([data-tab=home]) .stats{margin:6px 0}
 
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#071110;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2px}
 nav a{flex:1;max-width:120px;text-align:center;color:var(--mute);text-decoration:none;font-weight:800;font-size:12px;padding:6px 0;border-radius:10px;min-height:44px}
@@ -91,7 +93,10 @@ section.view.on{display:block}
 
 /* missions */
 .quests{list-style:none;margin:0;padding:0}
-.q{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.q{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.q .chk{grid-row:1/3;align-self:start}.q .xp{align-self:start}
+.qa{grid-column:2/-1;display:flex;gap:6px;align-items:center}.qa button{min-height:38px;font-size:14px}.qa .x{min-width:40px}
+.q.done .qa .startb{display:none}
 .chk{flex:none;width:46px;height:46px;border-radius:12px;border:3px solid #4f8f88;background:transparent;padding:0;display:grid;place-items:center}
 .done .chk{background:var(--ok);border-color:var(--ok);color:#06231a}
 .q .t{flex:1;font-weight:800}
@@ -150,7 +155,7 @@ section.view.on{display:block}
 .tier{flex:none;width:96px;scroll-snap-align:start;background:var(--panel2);border-radius:12px;padding:8px;text-align:center;font-size:13px;border:2px solid transparent}
 .tier b{font-family:Teko;font-size:24px;display:block;line-height:1}
 .tier.got{border-color:var(--ok)}.tier.next{border-color:var(--coral)}
-.tier.big{background:#2a2410}
+.tier.bigt{background:#2a2410}
 
 /* log/money */
 .day{font-family:Teko;font-size:24px;margin:18px 0 4px;color:var(--mute)}
@@ -168,6 +173,20 @@ section.view.on{display:block}
 .cat span:last-child{text-align:end;font-weight:800}
 .pos{color:var(--ok)}
 .rw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.glance{display:flex;flex-direction:column;gap:6px;margin-top:10px}.glance a{display:block;color:var(--ink);text-decoration:none;font-size:14px;font-weight:700;background:rgba(0,0,0,.22);border-radius:8px;padding:8px 10px}.glance a::after{content:" ›";color:var(--mute)}
+.row>*{min-width:0}
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;text-align:start}
+input::-webkit-date-and-time-value{text-align:start}
+#bi-key-btn{position:static!important;opacity:1!important}
+.bet{padding:12px 0;border-bottom:1px solid var(--line)}
+.bh{display:flex;gap:10px;align-items:flex-start}.bh .t{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.bh small,.bet .why{display:block;color:var(--mute);font-weight:600;font-size:15px}
+.badge{flex:0 0 auto;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--panel2);font-size:15px;white-space:nowrap}
+.badge.win{background:rgba(63,208,138,.18);color:var(--ok)}.badge.loss{background:rgba(255,90,60,.16);color:var(--coral)}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0 4px 10px;margin:6px 0;border-left:3px solid var(--line)}
+.leg.win{border-color:var(--ok)}.leg.loss{border-color:var(--coral)}.leg span{overflow-wrap:anywhere}
+.seg{display:flex;gap:4px;align-items:center}.seg button{min-height:38px;padding:0 10px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts button{min-height:40px;padding:0 12px;font-size:15px}
 .rw .t{flex:1;font-weight:800}
 @media(max-width:520px){.big{grid-template-columns:1fr 1fr}.big .left{grid-column:span 2}}
 
@@ -371,9 +390,6 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   <h2>Your mentors</h2>
   <p class="sub">Each area of life has a mentor. They grow as you level that area up.</p>
   <div class="grid" id="mentors" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))"></div>
-  <h2 style="margin-top:26px">Medals</h2>
-  <p class="sub" id="medsub"></p>
-  <div class="grid" id="medals" style="grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr))"></div>
   <div class="card" style="margin-top:16px">
    <h3 style="margin-bottom:10px">Journal</h3>
    <p class="sub" style="margin:0 0 10px">Plan it, visualize it, then execute. Your first entry each day earns 15 XP.</p>
@@ -383,6 +399,9 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
     <div style="margin-top:10px"><button class="go" type="submit">Save entry</button></div>
    </form>
   </div>
+  <h2 style="margin-top:26px">Medals</h2>
+  <p class="sub" id="medsub"></p>
+  <div class="grid" id="medals" style="grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr))"></div>
  </section>
 
  <!-- LOG -->
@@ -435,7 +454,9 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <div class="big" id="bbig"></div>
    <div id="bchartbox" style="position:relative;margin:4px 0 8px"></div>
    <p class="sub" id="bwarn" style="margin:0 0 8px"></p>
-   <div class="row" style="margin-bottom:10px"><div style="flex:0 1 170px"><label for="bstart">Starting bankroll</label><input id="bstart" type="number" inputmode="decimal" min="0" step="1"></div><div style="flex:0 1 170px"><label for="blimit">Weekly stake limit</label><input id="blimit" type="number" inputmode="decimal" min="0" step="1" placeholder="No limit"></div><div style="flex:0 1 auto"><label for="bbud">Add results to budget</label><input id="bbud" type="checkbox"></div></div>
+   <div class="row" style="margin:14px 0 6px"><div style="flex:0 1 200px"><label for="bshow">Show</label><select id="bshow"><option value="">All bets</option><option value="pending">Waiting on result</option><option value="win">Wins</option><option value="loss">Losses</option><option value="push">Pushes</option></select></div></div>
+   <div id="blist"></div>
+   <h3 style="margin:18px 0 8px;font-size:24px" id="bformh">Log a new bet</h3>
    <div class="row" style="align-items:center"><input id="slipfile" type="file" accept="image/*" hidden><button class="go" type="button" id="slipbtn">Read a bet slip screenshot</button></div>
    <p class="sub" id="slipmsg" role="status" style="margin:6px 0 10px">Snap your DraftKings (or any book’s) bet slip and Claude fills in the form. You check it, add your reasoning, then save.</p>
    <form id="betform">
@@ -446,10 +467,12 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
      <p class="sub" id="bcomb" style="margin:6px 0 0"></p></div>
     <label for="bwhy" style="margin-top:8px">Why this pick?</label><textarea id="bwhy" style="min-height:60px" placeholder="Injuries, matchups, line movement, what the numbers say"></textarea>
     <div class="row" style="margin-top:8px"><div style="flex:2 1 220px"><label for="bfrom">Or copy it from a mission note</label><select id="bfrom"></select></div></div>
-    <div class="row" style="margin-top:10px"><button class="go" type="submit" id="bsave">Log the pick</button></div>
+    <div id="brevbox" hidden><label for="brevedit" style="margin-top:8px">What you learned</label><textarea id="brevedit" style="min-height:50px"></textarea></div>
+    <div class="row" style="margin-top:10px"><button class="go" type="submit" id="bsave">Log the pick</button><button type="button" id="bcancel" hidden>Cancel editing</button></div>
    </form>
-   <div class="row" style="margin:14px 0 6px"><div style="flex:0 1 200px"><label for="bshow">Show</label><select id="bshow"><option value="">All bets</option><option value="pending">Waiting on result</option><option value="win">Wins</option><option value="loss">Losses</option><option value="push">Pushes</option></select></div></div>
-   <div id="blist"></div>
+   <details style="margin-top:14px"><summary>Bankroll settings</summary><div style="margin-top:8px">
+   <div class="row" style="margin-bottom:10px"><div style="flex:0 1 170px"><label for="bstart">Starting bankroll</label><input id="bstart" type="number" inputmode="decimal" min="0" step="1"></div><div style="flex:0 1 170px"><label for="blimit">Weekly stake limit</label><input id="blimit" type="number" inputmode="decimal" min="0" step="1" placeholder="No limit"></div><div style="flex:0 1 auto"><label for="bbud">Add results to budget</label><input id="bbud" type="checkbox"></div></div>
+   </div></details>
   </div>
  </section>
 
@@ -458,6 +481,15 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   <h2>Locker</h2>
   <p class="sub">Unlock gear with credits, the season pass or lucky loot drops. Tap an item you own to equip it.</p>
   <div class="card row" style="align-items:center"><span class="coin" id="shopcr" style="flex:1 1 auto">0</span><button type="button" id="buyshield">Buy a streak shield · 50</button></div>
+  <details class="card"><summary>Hero, sound, backup and sync</summary>
+   <div class="row" style="margin-top:8px"><button type="button" id="rechar">Change class, name or look</button><button type="button" id="sndbtn"></button></div>
+   <p>Your game saves on this device<span id="syncnote"></span>. Make a backup now and then.</p>
+   <div class="row"><button id="bexp" type="button">Download backup</button><button id="bcopy" type="button">Copy backup</button><input id="bimp" type="file" accept=".json,application/json" hidden><button type="button" id="bimpbtn">Restore from file</button></div>
+   <p id="bmsg" class="sub" style="margin-top:10px"></p>
+   <div id="claudeslotbox" hidden><h3 style="margin:14px 0 6px">Claude in this app</h3><p class="sub" style="margin:0 0 8px">Lessons, smart add, reading quizzes, bet slip and calendar screenshots use your Claude key here.</p><div id="claudeslot"></div></div>
+   <h3 style="margin:14px 0 6px">Cloud save</h3>
+   <div id="cloudbox"></div>
+  </details>
   <div class="card">
    <h3 id="passh" style="margin-bottom:4px">Season pass</h3>
    <p class="sub" id="passsub" style="margin:0 0 10px"></p>
@@ -474,14 +506,6 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
     <button class="go" type="submit">Add reward</button>
    </form>
   </div>
-  <details class="card"><summary>Hero, sound, backup and sync</summary>
-   <div class="row" style="margin-top:8px"><button type="button" id="rechar">Change class, name or look</button><button type="button" id="sndbtn"></button></div>
-   <p>Your game saves on this device<span id="syncnote"></span>. Make a backup now and then.</p>
-   <div class="row"><button id="bexp" type="button">Download backup</button><button id="bcopy" type="button">Copy backup</button><input id="bimp" type="file" accept=".json,application/json" hidden><button type="button" id="bimpbtn">Restore from file</button></div>
-   <p id="bmsg" class="sub" style="margin-top:10px"></p>
-   <h3 style="margin:14px 0 6px">Cloud save</h3>
-   <div id="cloudbox"></div>
-  </details>
  </section>
 </main>
 
@@ -1126,7 +1150,7 @@ function renderHome(){
  const qs=visibleQuests(),left=qs.filter(q=>!isDone(q)).length;
  const greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const tip=AREAS[5].tips[hash(today())%3];
- $('brief').innerHTML=`<svg viewBox="0 0 120 120" aria-hidden="true">${mentor('vision',alvl(S.areas.vision||0))}</svg><div><b>Nova’s briefing</b><p>${greet}, ${esc((S.name||'Mac').split(' ')[0])}. ${left?`${left} mission${left>1?'s':''} left today.`:'Everything’s done today.'} ${next?`Next up at ${fmtT(next.s)}: ${esc(next.q.t)}.`:''} ${P.work?`Work ${fmtT(P.work[0])} to ${fmtT(P.work[1])}.`:'No work today.'}${S.comeback===today()?' Welcome back! Challenges pay double XP today.':''}${dow()===1&&!(S.calWeek>=weekKey())?' It’s Monday: upload a screenshot of your week on the Plan tab.':''}${S.off.includes(today())?' You’re off today. Enjoy it.':''}</p><p style="color:var(--mute);font-size:14px">${esc(tip)}</p>${(()=>{const f=S.log.filter(x=>x.after&&(x.feel==='nervous'||x.feel==='dread'));if(f.length<3)return '<p style="color:var(--mute);font-size:14px">Tap Start on a mission to check in on how you feel first.</p>';const ok=f.filter(x=>x.after!=='harder').length;return `<p style="color:var(--gold);font-size:14px">Of ${f.length} tasks you were nervous about, ${ok} went fine or easier than expected.</p>`})()}</div>`;
+ $('brief').innerHTML=`<svg viewBox="0 0 120 120" aria-hidden="true">${mentor('vision',alvl(S.areas.vision||0))}</svg><div><b>Nova’s briefing</b><p>${greet}, ${esc((S.name||'Mac').split(' ')[0])}. ${left?`${left} mission${left>1?'s':''} left today.`:'Everything’s done today.'} ${next?`Next up at ${fmtT(next.s)}: ${esc(next.q.t)}.`:''} ${P.work?`Work ${fmtT(P.work[0])} to ${fmtT(P.work[1])}.`:'No work today.'}${S.comeback===today()?' Welcome back! Challenges pay double XP today.':''}${dow()===1&&!(S.calWeek>=weekKey())?' It’s Monday: upload a screenshot of your week on the Plan tab.':''}${S.off.includes(today())?' You’re off today. Enjoy it.':''}</p><p style="color:var(--mute);font-size:14px">${esc(tip)}</p>${(()=>{const f=S.log.filter(x=>x.after&&(x.feel==='nervous'||x.feel==='dread'));if(f.length<3)return '<p style="color:var(--mute);font-size:14px">Tap Start on a mission to check in on how you feel first.</p>';const ok=f.filter(x=>x.after!=='harder').length;return `<p style="color:var(--gold);font-size:14px">Of ${f.length} tasks you were nervous about, ${ok} went fine or easier than expected.</p>`})()}${glance()}</div>`;
  const L=todayLog(),ch=todaysChallenges(),cb=S.comeback===today()?2:1,wn=Math.min(WEEKLY.goal,WEEKLY.n()),wdone=S.wk===weekKey();
  $('chal').innerHTML=ch.map(c=>{const n=Math.min(c.goal,c.n(L)),dn=S.chal.done.includes(c.id);return `<div class="ch${dn?' done':''}"><b>${esc(c.t)}</b><div class="meter"><i style="width:${n/c.goal*100}%"></i></div><small>${dn?'Complete':n+' / '+c.goal} · <span style="color:var(--gold)">+${c.xp*cb} XP</span></small></div>`}).join('')+
   `<div class="ch week${wdone?' done':''}"><b>${WEEKLY.t}</b><div class="meter"><i style="width:${(wdone?1:wn/WEEKLY.goal)*100}%"></i></div><small>${wdone?'Complete':wn+' / '+WEEKLY.goal} · <span style="color:var(--gold)">+${WEEKLY.xp} XP, +${WEEKLY.cr} credits</span></small></div>`;
@@ -1140,8 +1164,8 @@ function renderHome(){
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
   <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
-  ${!dn&&!(q.fday===today()&&q.started)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<span class="xp">+${q.xp*(p?2:1)}</span>
-  <button class="x" data-act="edit" aria-label="Edit ${esc(q.t)}" style="font-size:18px">✎</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}">×</button></li>`}).join('');
+  <span class="xp">+${q.xp*(p?2:1)}</span>
+  <div class="qa">${!dn&&!(q.fday===today()&&q.started)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
  $('wisdom').innerHTML=`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none">${ICON.inventor}</svg><div><b>Wisdom card: ${esc(wis[0])}</b><p>${esc(wis[1])}</p></div>`;
  const rd=S.streak.last===today(),xpT=L.reduce((a,e)=>a+Math.max(0,e.xp),0);
@@ -1695,7 +1719,7 @@ $('askform').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim(
 
 /* reading shelf */
 const RINT=[1,3,7,14,30];
-let rq=null,bkOpen=null;
+let rq=null,bkOpen=null;const bkAns={};
 const dueQs=()=>{const t=today(),out=[];for(const b of S.books)for(const q of b.qs||[])if(!q.retired&&q.due<=t)out.push([b,q]);return out};
 async function makeQs(b,sum){
  const sm=navigator.onLine?await getSample():null;if(!sm)return false;
@@ -1717,7 +1741,7 @@ function renderBooks(){
   ${open?`<label for="bks-${esc(b.id)}" style="margin-top:10px">What did you just read? Sum it up in your own words.</label><textarea id="bks-${esc(b.id)}" style="min-height:90px" placeholder="The main idea was… It matters because… One example…"></textarea>
   <div class="row" style="margin-top:6px;align-items:end"><div style="flex:1 1 160px"><label for="bkc-${esc(b.id)}">Chapter or pages (optional)</label><input id="bkc-${esc(b.id)}" placeholder="Ch. 3"></div><button type="button" class="go" data-bsave="1">Save summary</button></div>
   ${pend?`<p class="sub" style="margin:8px 0 0">${pend} summar${pend===1?'y has':'ies have'} no quiz questions yet. <button type="button" data-bgen="1">Make questions now</button></p>`:''}
-  <label for="bka-${esc(b.id)}" style="margin-top:12px">Ask about this book</label><div class="smart"><input id="bka-${esc(b.id)}" placeholder="What did the author mean by…?"><button type="button" data-bask="1">Ask</button></div><div class="e" id="bkao-${esc(b.id)}" style="margin-top:8px;white-space:pre-wrap"></div>
+  <label for="bka-${esc(b.id)}" style="margin-top:12px">Ask about this book</label><div class="smart"><input id="bka-${esc(b.id)}" placeholder="What did the author mean by…?"><button type="button" data-bask="1">Ask</button></div><div class="e" id="bkao-${esc(b.id)}" style="margin-top:8px;white-space:pre-wrap">${esc(bkAns[b.id]||'')}</div>
   ${sums.length?`<details style="margin-top:10px"><summary>Your summaries (${sums.length})</summary>${[...sums].reverse().map(x=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><small style="color:var(--mute);font-weight:700">${new Date(x.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${x.ch?' · '+esc(x.ch):''}</small><div>${esc(x.text)}</div></div>`).join('')}</details>`:''}
   <div class="row" style="margin-top:10px">${b.done?'':'<button type="button" data-bfin="1">I finished it</button>'}<button type="button" data-bdel="1">Remove book</button></div>`:''}</div>`}).join(''):'<p class="empty">No books yet. Add the one you’re reading.</p>';
 }
@@ -1734,7 +1758,7 @@ $('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)retur
  if(btn.dataset.bo){bkOpen=bkOpen===b.id?null:b.id;renderBooks();return}
  if(btn.dataset.bsave){const text=$('bks-'+b.id).value.trim();if(text.length<20){toast('Write at least a sentence or two');return}
   const sum={id:uid(),ts:Date.now(),text,ch:$('bkc-'+b.id).value.trim(),gen:false};b.sums=b.sums||[];b.sums.push(sum);
-  const n=S.log.filter(x=>x.kind==='read'&&x.sum&&dstr(new Date(x.ts))===today()).length;const en=award(n<3?10:0,'mind',`Summarized ${b.t}${sum.ch?' ('+sum.ch+')':''}`,'read');en.sum=1;commit();
+  const n=S.log.filter(x=>x.kind==='read'&&x.sum&&dstr(new Date(x.ts))===today()).length;const en=award(n<3?10:0,'mind',`Summarized ${b.t}${sum.ch?' ('+sum.ch+')':''}`,'read');en.sum=1;commit();autoDone('s1',/\bread\b/i);
   toast('Summary saved. Claude is writing your quiz questions…');const ok=await makeQs(b,sum);commit();toast(ok?'Quiz questions ready. First ones come back tomorrow.':'Saved. Quiz questions need Claude and internet, tap Make questions now later.');return}
  if(btn.dataset.bgen){btn.disabled=true;btn.textContent='Working…';let made=0;for(const x of (b.sums||[]).filter(x=>!x.gen))if(await makeQs(b,x))made++;commit();toast(made?'Quiz questions ready':'Needs Claude and internet. Try again later.');return}
  if(btn.dataset.bask){const q=$('bka-'+b.id).value.trim(),out=$('bkao-'+b.id);if(!q)return;
@@ -1743,7 +1767,7 @@ $('bklist').onclick=async e=>{const btn=e.target.closest('button');if(!btn)retur
   try{await sm(`Someone is reading "${b.t}"${b.a?' by '+b.a:''} and has a question. Their own notes so far: ${JSON.stringify((b.sums||[]).map(x=>(x.ch?x.ch+': ':'')+x.text).join('\n').slice(-4000))}
 Answer clearly in plain text (no markdown symbols), under 200 words. Connect it to their notes where you can. If the question is about parts they haven't reached, avoid big spoilers unless they ask for them. If you are not sure what the book says, say so.
 
-Question: ${q}`,{cache:false,onText:({text})=>{out.textContent=text}});
+Question: ${q}`,{cache:false,onText:({text})=>{bkAns[b.id]=text;const o=$('bkao-'+b.id);if(o)o.textContent=text}});
    const n=S.log.filter(x=>x.kind==='read'&&x.ask&&dstr(new Date(x.ts))===today()).length;const en=award(n<5?5:0,'mind',`Asked about ${b.t}: ${q}`,'read');en.ask=1;$('bka-'+b.id).value='';S.updated=Date.now();saveLocal();queueRemote()}catch(err){out.textContent='Couldn’t get an answer. Try again.'}return}
  if(btn.dataset.bfin){b.done=today();award(50,'mind','Finished reading: '+b.t,'read');sfx('big');commit();toast('Book finished! +50 XP');return}
  if(btn.dataset.bdel){const i=S.books.indexOf(b);S.books.splice(i,1);commit();toast('Book removed',()=>{S.books.splice(i,0,b);commit()})}};
@@ -1776,8 +1800,9 @@ $('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=
  const it=S.money.items.splice(i,1)[0];commit();toast('Entry deleted',()=>{S.money.items.push(it);commit()})};
 
 /* bet book */
-let bFromQ=null,bLegs=[],slipRes=null;
-function drawLegs(){$('blegs').innerHTML=bLegs.map((l,i)=>`<div class="rw"><div class="t">${esc(l.pick)}<small style="display:block;color:var(--mute);font-weight:600">${esc(l.odds)}</small></div><button type="button" class="x" data-li="${i}" aria-label="Remove leg">×</button></div>`).join('')||'<p class="empty" style="padding:0">Optional: list the legs so you can mark each one.</p>';
+let bFromQ=null,bLegs=[],slipRes=null,bEdit=null;
+const fmtOdds=o=>{const t=String(o||'').replace(/[−–]/g,'-').trim();return /^\d+(\.\d+)?$/.test(t)&&+t>=100?'+'+t:t};
+function drawLegs(){$('blegs').innerHTML=bLegs.map((l,i)=>`<div class="rw"><div class="t">${esc(l.pick)}<small style="display:block;color:var(--mute);font-weight:600">${esc(fmtOdds(l.odds)||'no odds')}${l.res&&l.res!=='pending'?' · '+(l.res==='win'?'Hit':l.res==='loss'?'Missed':'Push'):''}</small></div><button type="button" class="x" data-li="${i}" aria-label="Remove leg">×</button></div>`).join('')||'<p class="empty" style="padding:0">Optional: list the legs so you can mark each one.</p>';
  const st=parseFloat($('bstake').value),po=decOf($('bodds').value),all=bLegs.length&&bLegs.every(l=>decOf(l.odds)),d=po||(all?legsDec(bLegs):0);
  $('bcomb').textContent=(bLegs.length?`${bLegs.length} leg${bLegs.length>1?'s':''}`:'No legs listed (that’s fine)')+(d?` · odds ${amOf(d)} (${d.toFixed(2)}x)${st>0?` · pays ${money(r2(st*(d-1)))} profit if it hits`:''}`:' · enter the parlay odds from your sportsbook above')}
 function betType(){const par=$('btype').value==='parlay';$('blegsbox').hidden=!par;$('boddsl').textContent=par?'Parlay odds':'Odds';$('bpick').required=!par;$('bpickl').textContent=par?'Parlay name (optional)':'Pick';$('bpick').placeholder=par?'Sunday 3-teamer':'Bills -3.5 vs Jets';if(par)drawLegs()}
@@ -1828,16 +1853,20 @@ function renderBets(){
  if(bFromQ&&qs.some(q=>q.id===bFromQ))$('bfrom').value=bFromQ;
  const f=$('bshow').value,rows=B.items.filter(b=>!f||b.res===f).sort((a,b)=>(a.res==='pending'?0:1)-(b.res==='pending'?0:1)||b.date.localeCompare(a.date)||b.ts-a.ts);
  const dfmt=d=>parseD(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
- $('blist').innerHTML=rows.length?rows.map(b=>{const pr=betProfit(b);return `<div class="rw" data-b="${esc(b.id)}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 60%">${esc(b.pick)}<small style="display:block;color:var(--mute);font-weight:600">${dfmt(b.date)}${b.sport?' · '+esc(b.sport):''}${b.odds?' · '+esc(b.odds):''} · ${money(b.stake)} stake${b.why?' · Why: '+esc(b.why):''}${b.review?' · Learned: '+esc(b.review):''}</small></div>
-  ${b.res==='pending'&&b.legs?`<b style="color:var(--mute);font-size:14px">${b.legs.filter(l=>l.res!=='pending').length}/${b.legs.length} legs in</b>`:b.res==='pending'?`<button type="button" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:`<b class="${pr>0?'pos':''}">${b.res==='push'?'Push':(pr>0?'+':'')+money(r2(pr))}</b><button type="button" data-r="pending" aria-label="Undo result">Undo</button>`}<button type="button" class="x" data-bd="1" aria-label="Delete bet">×</button>
-  ${b.legs?`<div style="flex:1 1 100%;margin-top:4px">${b.legs.map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 4px 10px;margin:4px 0;border-left:3px solid ${l.res==='win'?'var(--ok)':l.res==='loss'?'var(--coral)':'var(--line)'}"><span style="flex:1 1 140px">${esc(l.pick)} <small style="color:var(--mute)">${esc(l.odds)}</small></span>${l.res==='pending'?`<button type="button" data-lr="${i}:win">Hit</button><button type="button" data-lr="${i}:loss">Missed</button><button type="button" data-lr="${i}:push">Push</button>`:`<small style="font-weight:700">${l.res==='win'?'Hit':l.res==='loss'?'Missed':'Push'}</small><button type="button" class="x" data-lr="${i}:pending" aria-label="Undo this leg">↺</button>`}</div>`).join('')}</div>`:''}
-  ${b.res!=='pending'&&!b.review?`<div class="smart" style="flex:1 1 100%;margin-top:6px"><label for="brev-${esc(b.id)}" hidden>What did you learn?</label><input id="brev-${esc(b.id)}" placeholder="What did you learn? (+10 XP)"><button type="button" data-rv="1">Save</button></div>`:''}</div>`}).join(''):`<p class="empty">${B.items.length?'Nothing here.':'No bets logged yet.'}</p>`;
+ $('blist').innerHTML=rows.length?rows.map(b=>{const pr=betProfit(b),L=b.legs||[],lin=L.filter(l=>l.res!=='pending').length;
+  const badge=b.res==='pending'?`<span class="badge">${L.length?lin+'/'+L.length+' legs in':'Open'}</span>`:b.res==='push'?'<span class="badge">Push</span>':`<span class="badge ${pr>0?'win':'loss'}">${pr>0?'+':''}${money(r2(pr))}</span>`;
+  const why=b.why?(b.why.length>110?`<details class="why" style="margin-top:4px"><summary>Why: ${esc(b.why.slice(0,70))}…</summary>${esc(b.why)}</details>`:`<span class="why" style="margin-top:4px">Why: ${esc(b.why)}</span>`):'';
+  return `<div class="bet" data-b="${esc(b.id)}"><div class="bh"><div class="t">${esc(b.pick)}<small>${dfmt(b.date)}${b.sport?' · '+esc(b.sport):''} · ${b.parlay||L.length?'Parlay ':''}${b.odds?esc(fmtOdds(b.odds))+' · ':''}${money(b.stake)} stake${b.res==='pending'&&decOf(b.odds)?' · to win '+money(r2(b.stake*(decOf(b.odds)-1))):''}</small></div>${badge}</div>
+  ${why}${b.review?`<span class="why" style="margin-top:4px">Learned: ${esc(b.review)}</span>`:''}
+  ${L.map((l,i)=>`<div class="leg ${l.res}"><span>${esc(l.pick)}${l.odds?` <small style="color:var(--mute)">${esc(fmtOdds(l.odds))}</small>`:''}</span><div class="seg">${l.res==='pending'?`<button type="button" data-lr="${i}:win">Hit</button><button type="button" data-lr="${i}:loss">Miss</button><button type="button" data-lr="${i}:push">Push</button>`:`<b style="font-size:14px;color:${l.res==='win'?'var(--ok)':l.res==='loss'?'var(--coral)':'var(--mute)'}">${l.res==='win'?'Hit':l.res==='loss'?'Missed':'Push'}</b><button type="button" data-lr="${i}:pending" aria-label="Undo this leg">Undo</button>`}</div></div>`).join('')}
+  ${b.res!=='pending'&&!b.review?`<div class="smart" style="margin-top:8px"><label for="brev-${esc(b.id)}" hidden>What did you learn?</label><input id="brev-${esc(b.id)}" placeholder="What did you learn? (+10 XP)"><button type="button" data-rv="1">Save</button></div>`:''}
+  <div class="acts">${b.res==='pending'&&!L.length?`<button type="button" class="go" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:b.res!=='pending'?`<button type="button" data-r="pending">Undo result</button>`:''}<button type="button" data-be="1">✎ Edit</button><button type="button" data-bd="1" aria-label="Delete bet" style="margin-left:auto;color:var(--mute)">Delete</button></div></div>`}).join(''):`<p class="empty">${B.items.length?'Nothing here.':'No bets logged yet.'}</p>`;
 }
 $('slipbtn').onclick=()=>$('slipfile').click();
 $('slipfile').onchange=async()=>{const f=$('slipfile').files[0];$('slipfile').value='';if(!f)return;const msg=$('slipmsg');
  if(!navigator.onLine){msg.textContent='Reading a screenshot needs internet.';return}
  const sm=await getSample();let lim=null;try{lim=sm&&await sm.limits()}catch(e){}
- if(!sm||!lim?.images){msg.textContent='Reading screenshots isn’t available here. Open the app in Claude, or tap ✦ Add Claude in the Home Screen app.';return}
+ if(!sm||!lim?.images){msg.textContent='Reading screenshots isn’t available here. Open the app in Claude, or add Claude in Locker › Hero, sound, backup and sync.';return}
  msg.textContent='Claude is reading your bet slip…';
  try{const r=await sm.json(`This is a screenshot of a sports bet slip or bet history from a sportsbook app (for example DraftKings or FanDuel). Today is ${today()}.
 Read the bet. If several bets are shown, read only the first or most prominent one.
@@ -1855,9 +1884,11 @@ Return JSON only: {"type":"single" or "parlay","name":"short name for the bet, e
   msg.textContent=`Filled in from your slip${slipRes?` (it shows ${r.status})`:''}. Check it, add why you made it, then tap Log the pick.${r.note?' Claude: '+r.note:''}`;
   $('bwhy').focus()}catch(e){msg.textContent='Couldn’t read that screenshot. Try a clearer one, or type the bet in.'}};
 $('bshow').onchange=renderBets;
+function endBetEdit(){bEdit=null;bLegs=[];['bpick','bodds','bstake','bwhy','brevedit'].forEach(k=>$(k).value='');$('brevbox').hidden=true;$('bsave').textContent='Log the pick';$('bcancel').hidden=true;$('bformh').textContent='Log a new bet';drawLegs()}
+$('bcancel').onclick=()=>{endBetEdit();renderBets()};
 $('btype').onchange=betType;['bstake','bodds'].forEach(k=>$(k).addEventListener('input',()=>{if($('btype').value==='parlay')drawLegs()}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const inp=$(b.dataset.pm);let v=inp.value.trim();v=v.startsWith('-')?'+'+v.slice(1):v.startsWith('+')?'-'+v.slice(1):'-'+v;inp.value=v==='-'||v==='+'?v:v;inp.dispatchEvent(new Event('input'));inp.focus()});
-$('blegadd').onclick=()=>{const pick=$('blegpick').value.trim(),odds=$('blegodds').value.trim();if(!pick)return;if(odds&&!decOf(odds)){toast('Those odds don’t look right. Try -110 or +150, or leave them blank.');return}bLegs.push({pick,odds});$('blegpick').value='';$('blegodds').value='';drawLegs();$('blegpick').focus()};
+$('blegadd').onclick=()=>{const pick=$('blegpick').value.trim(),odds=$('blegodds').value.trim();if(!pick)return;if(odds&&!decOf(odds)){toast('Those odds don’t look right. Try -110 or +150, or leave them blank.');return}bLegs.push({pick,odds:fmtOdds(odds),res:'pending'});$('blegpick').value='';$('blegodds').value='';drawLegs();$('blegpick').focus()};
 $('blegpick').onkeydown=$('blegodds').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('blegadd').click()}};
 $('blegs').onclick=e=>{const b=e.target.closest('[data-li]');if(!b)return;bLegs.splice(+b.dataset.li,1);drawLegs()};
 $('bstart').onchange=()=>{const v=parseFloat($('bstart').value);S.bets.start=v>=0?v:0;commit()};
@@ -1865,10 +1896,17 @@ $('blimit').onchange=()=>{const v=parseFloat($('blimit').value);S.bets.limit=v>0
 $('bbud').onchange=()=>{S.bets.bud=$('bbud').checked;commit()};
 $('bfrom').onchange=()=>{const q=S.quests.find(x=>x.id===$('bfrom').value);bFromQ=q?q.id:null;if(!q)return;const lines=q.note.trim().split('\n');$('bpick').value=lines[0].slice(0,140);if(lines.length>1&&!$('bwhy').value)$('bwhy').value=lines.slice(1).join(' ').trim();const st=q.note.match(/\$\s?(\d+(?:\.\d+)?)/);if(st&&!$('bstake').value)$('bstake').value=st[1];const od=q.note.match(/(?:^|\s)([+-]\d{3,4})(?:\s|$)/);if(od&&!$('bodds').value)$('bodds').value=od[1];toast('Copied. Check the details, then tap Log the pick.')};
 $('betform').onsubmit=e=>{e.preventDefault();const par=$('btype').value==='parlay',stake=parseFloat($('bstake').value);
- const po=$('bodds').value.trim();
+ const po=fmtOdds($('bodds').value);
+ if(!par&&po&&!decOf(po)){toast('Those odds don’t look right. Try -110 or +150.');return}
  if(par&&!decOf(po)&&!(bLegs.length>1&&bLegs.every(l=>decOf(l.odds)))){toast('Enter the parlay odds, like +450');return}
  if(par&&bLegs.length===1){toast('Add one more leg, or remove it and just use the name');return}
  const pick=par?($('bpick').value.trim()||bLegs.map(l=>l.pick).join(' + ')):$('bpick').value.trim();if(!pick){toast(par?'Give the parlay a name or add its legs':'Enter your pick');return}if(!(stake>0)){toast('Enter your stake');return}
+ if(bEdit){const b=S.bets.items.find(x=>x.id===bEdit);if(!b){endBetEdit();return}
+  Object.assign(b,{date:$('bdate').value||b.date,sport:$('bsport').value.trim(),pick,odds:par&&!decOf(po)?amOf(legsDec(bLegs)):po,stake,why:$('bwhy').value.trim()});
+  if(par){b.parlay=true;b.podds=!!decOf(po);if(bLegs.length)b.legs=bLegs.map(l=>({pick:l.pick,odds:fmtOdds(l.odds),res:l.res||'pending'}));else delete b.legs}else{delete b.parlay;delete b.podds;delete b.legs}
+  if(b.legs)b.res=parlayRes(b);
+  const rv=$('brevedit').value.trim();if(rv!==(b.review||'')){if(rv&&!b.review&&b.res!=='pending'){b.review=rv;b.lr=award(10,'money','Reviewed bet: '+b.pick,'bet').id}else b.review=rv}
+  betBudget(b);endBetEdit();commit();toast('Bet updated');return}
  const why=$('bwhy').value.trim(),b={id:uid(),ts:Date.now(),date:$('bdate').value||today(),sport:$('bsport').value.trim(),pick,odds:par&&!decOf(po)?amOf(legsDec(bLegs)):po,stake,why,res:'pending',review:'',lp:'',lr:'',mid:''};
  if(par){b.parlay=true;if(decOf(po))b.podds=true;if(bLegs.length)b.legs=bLegs.map(l=>({pick:l.pick,odds:l.odds,res:l.res||'pending'}));bLegs=[];drawLegs()}
  if(slipRes){b.res=slipRes;if(b.legs&&slipRes==='win')b.legs.forEach(l=>{if(l.res==='pending')l.res='win'});betBudget(b)}else if(b.legs){b.res=parlayRes(b);if(b.res!=='pending')betBudget(b)}slipRes=null;$('slipmsg').textContent='';
@@ -1878,7 +1916,10 @@ $('betform').onsubmit=e=>{e.preventDefault();const par=$('btype').value==='parla
  if(bFromQ){const q=S.quests.find(x=>x.id===bFromQ);if(q){q.note='';}bFromQ=null}
  ['bpick','bodds','bstake','bwhy'].forEach(k=>$(k).value='');sfx('');commit();
  toast(over?'Logged. You’re over your weekly limit, so no XP for this one.':why.length<15?'Logged. Add your reasoning next time for +10 XP.':b.lp?'Pick logged':'Logged. You’ve hit today’s 3 pick bonus.')};
-$('blist').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.bets.items.find(x=>x.id===btn.closest('.rw').dataset.b);if(!b)return;
+$('blist').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.bets.items.find(x=>x.id===btn.closest('[data-b]').dataset.b);if(!b)return;
+ if(btn.dataset.be){bEdit=b.id;$('bdate').value=b.date;$('btype').value=b.parlay||b.legs?'parlay':'single';$('bsport').value=b.sport||'';$('bpick').value=b.pick;$('bodds').value=b.legs&&!b.podds?'':fmtOdds(b.odds);$('bstake').value=b.stake;$('bwhy').value=b.why||'';
+  bLegs=(b.legs||[]).map(l=>({...l}));$('brevbox').hidden=b.res==='pending'&&!b.review;$('brevedit').value=b.review||'';$('bsave').textContent='Save changes';$('bcancel').hidden=false;$('bformh').textContent='Edit bet';betType();drawLegs();
+  $('bformh').scrollIntoView({behavior:'smooth',block:'start'});toast('Editing. Change anything, then tap Save changes.');return}
  if(btn.dataset.lr){const [i,r]=btn.dataset.lr.split(':'),was=b.res;b.legs[+i].res=r;b.res=parlayRes(b);if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
   if(b.res!==was&&b.res!=='pending')toast(b.res==='win'?`Parlay hit! +${money(r2(betProfit(b)))}. Write what you learned.`:b.res==='loss'?'Parlay lost. Write what you learned, that’s where the XP is.':'Parlay pushed.');return}
  if(btn.dataset.r){const was=b.res;b.res=btn.dataset.r;if(b.legs&&b.res==='pending')b.legs.forEach(l=>l.res='pending');if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
@@ -1900,7 +1941,7 @@ function renderLocker(){
  const x=sxp(),t=tierOf(x),si=seasonInfo();
  $('passh').textContent=si.name+' pass';
  $('passsub').textContent=`Tier ${t} of ${TIERS}. Every ${TIERXP} XP this season unlocks a tier. Ends ${si.end.toLocaleDateString(undefined,{month:'long',day:'numeric'})}.`;
- $('tiers').innerHTML=Array.from({length:TIERS},(_,i)=>{const n=i+1,r=TIER_REW[n];return `<div class="tier${n<=t?' got':''}${n===t+1?' next':''}${r?' big':''}"><b>${n}</b>${r?esc(itemName(r[0],r[1])):'+'+TIERCR+' credits'}</div>`}).join('');
+ $('tiers').innerHTML=Array.from({length:TIERS},(_,i)=>{const n=i+1,r=TIER_REW[n];return `<div class="tier${n<=t?' got':''}${n===t+1?' next':''}${r?' bigt':''}"><b>${n}</b>${r?esc(itemName(r[0],r[1])):'+'+TIERCR+' credits'}</div>`}).join('');
  const c=S.char||{};
  $('lockers').innerHTML=LOCK.map(([type,label,list])=>`<div class="card"><h3 style="margin-bottom:10px">${label}</h3><div class="lockgrid">${list.map(([id,n,cost,tier])=>{const own=S.owned[type].includes(id),eq=(c[type]??DEF[type])===id;
   return `<button type="button" class="item${eq?' eq':''}${own?'':' locked'}" data-type="${type}" data-id="${esc(id)}" data-cost="${cost}">${type==='title'?`<svg viewBox="0 0 240 60" aria-hidden="true"><rect width="240" height="60" rx="10" fill="#0e4a48"/><text x="120" y="38" text-anchor="middle" fill="#ffc928" font-family="Teko,Arial Narrow" font-size="26" font-weight="600">${esc(n)}</text></svg>`:preview(type,id)}${esc(n)}<small>${eq?'Equipped':own?'Tap to equip':tier?'Season tier '+tier:`<span class="coin">${cost}</span>`}</small></button>`}).join('')}</div></div>`).join('');
@@ -1944,12 +1985,30 @@ $('skins').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft.ski
 $('cgo').onclick=()=>{S.char={...(S.char||{outfit:'class',head:'none',scene:'summit',title:''}),cls:draft.cls,skin:draft.skin};S.name=$('cname').value.trim()||'Mac the Scientist';$('create').classList.remove('on');sfx('big');commit()};
 $('rechar').onclick=openCreate;
 
+/* keep the Home Screen app's Claude button out of the way: move it into the Locker */
+(function(){const mv=()=>{const b=document.getElementById('bi-key-btn'),slot=document.getElementById('claudeslot');if(b&&slot&&b.parentNode!==slot){slot.append(b);$('claudeslotbox').hidden=false}};mv();try{new MutationObserver(mv).observe(document.body,{childList:true})}catch(e){}})();
+
+/* doing the real thing checks off the matching daily mission */
+function autoDone(id,re){try{const q=visibleQuests().find(q=>!isDone(q)&&(q.id===id||re.test(q.t)));if(q)setTimeout(()=>{if(!isDone(q))completeQuest(q)},400)}catch(e){}}
+{const j=$('jform').onsubmit;$('jform').onsubmit=e=>{j(e);if(todayLog().some(x=>x.kind==='journal'))autoDone('s2',/journal/i)}}
+{const m=$('mform').onsubmit;$('mform').onsubmit=e=>{const n=S.money.items.length;m(e);if(S.money.items.length>n)autoDone('s4',/every dollar|spending/i)}}
+
+/* at a glance: one line per thing worth knowing today, each links to its tab */
+function glance(){const g=[],t=today(),nm=nowMin();
+ try{const m=(S.cal||[]).filter(c=>c.date===t&&c.s>=nm).sort((a,b)=>a.s-b.s)[0];if(m)g.push(['plan',`Next meeting ${fmtT(m.s)}: ${m.t}`])}catch(e){}
+ try{for(const b of (S.board||[]).filter(b=>b.col!=='done'&&b.due)){const d=Math.round((parseD(b.due)-parseD(t))/864e5),st=b.steps||[];g.push(['plan',`${b.t.slice(0,40)}${b.t.length>40?'…':''}: ${d<0?Math.abs(d)+' days late':d===0?'due today':'due in '+d+' day'+(d>1?'s':'')}${st.length?', '+st.filter(x=>x.done).length+'/'+st.length+' steps':''}`])}}catch(e){}
+ try{const lq=S.quests.find(q=>q.rep==='week3');if(lq){const n=liftCount(lq);if(n<3)g.push(['home',`Lifting ${n} of 3 this week`])}}catch(e){}
+ try{const due=dueQs().length;if(due)g.push(['learn',`${due} reading question${due>1?'s':''} due`])}catch(e){}
+ try{const pend=(S.bets?.items||[]).filter(b=>b.res==='pending').length,rev=(S.bets?.items||[]).filter(b=>b.res!=='pending'&&!b.review).length;if(pend)g.push(['money',`${pend} bet${pend>1?'s':''} waiting on a result`]);if(rev)g.push(['money',`${rev} settled bet${rev>1?'s':''} to review (+10 XP each)`])}catch(e){}
+ try{const m=t.slice(0,7),out=S.money.items.filter(i=>i.date.startsWith(m)&&i.type==='out'&&i.cat!=='Saving').reduce((a,i)=>a+i.amt,0),left=S.money.budget-out;if(S.money.budget)g.push(['money',left>=0?`${money(r2(left))} left in this month’s budget`:`${money(r2(-left))} over this month’s budget`])}catch(e){}
+ return g.length?`<div class="glance">${g.map(([k,x])=>`<a href="#${k}">${esc(x)}</a>`).join('')}</div>`:''}
+
 /* nav */
 const TABS=[['home','Home','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['plan','Plan','<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/>'],['learn','Learn',ICON.learner],['team','Mentors',ICON.star],['log','Log','<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>'],['money','Money',ICON.money],['locker','Locker','<path d="M6 3h12v18H6zM12 3v18M9 11v2M15 11v2"/>']];
 $('nav').innerHTML=TABS.map(([k,n,p])=>`<a href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${n}</a>`).join('');
 function route(){
  const h=location.hash.slice(1),k=TABS.some(t=>t[0]===h)?h:'home';
- document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+k));
+ document.body.dataset.tab=k;document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+k));
  document.querySelectorAll('nav a').forEach(a=>a.dataset.k===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 addEventListener('hashchange',()=>{safe('navigation',route);safe('plan',renderPlan);try{scrollTo(0,0)}catch(e){}});
