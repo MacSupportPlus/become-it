@@ -1605,11 +1605,17 @@ async function stravaSync(manual){
    const walk=/Walk|Hike/.test(sp),race=+a.summary?.pr_count>0||/race/i.test(String(a.name||''));
    const xp=habit==='run'?(race?100:mi>=6?50:mi>=3?25:mi>=1?10:5):habit==='yoga'?(min>=30?25:min>=10?10:5):habit==='lift'?(min>=20?25:10):walk?5:10;
    const label=`Strava: ${String(a.name||sp).slice(0,60)} · ${sm.distance_display?sm.distance_display+' · ':''}${sm.avg_pace_display?sm.avg_pace_display+' · ':''}${min} min`;
-   const e=award(xp,'body',label,habit?'fit':'fit');const t=Date.parse(a.start_local);if(t)e.ts=t;e.habit=habit;
+   const e=award(xp,'body',label,habit?'fit':'fit');const t=Date.parse(a.start_local);e.habit=habit;
+   if(t){const el=(+sm.elapsed_time||+sm.moving_time||0)*1e3;e.st=t;e.en=t+el;e.ts=t+el}
+   /* also check off a matching to-do of his own for that day (e.g. "Yoga with Adriene", "Lift at 6pm") */
+   const RE={run:/\b(run|jog|5k|10k|miles?)\b/i,yoga:/\b(yoga|stretch|pilates)/i,lift:/\b(lift|lifting|weights?|gym|strength|workout)\b/i}[habit];
+   if(RE){const td=S.quests.find(x=>!x.habit&&x.rep==='once'&&!x.done&&!x.wait&&(x.day||today())===date&&RE.test(x.t));
+    if(td){td.done=date;td.logId=e.id;td.strava=id;if(td.wait)delete td.wait;e.text+=` · checked off “${td.t}”`}}
    const q=S.quests.find(x=>x.habit===habit);
    if(q){if(date===today()){if(isDone(q)){const old=S.log.find(x=>x.id===q.logId&&x.kind==='quest');if(old)reverse(old)}q.done=today();q.logId=e.id}if(q.rep==='week3'&&date>=weekKey()&&!(q.wdone||[]).includes(date))q.wdone=[...(q.wdone||[]),date]}
    S.stravaSeen.push(id);n++;
   }
+  if(n)S.log.sort((a,b)=>b.ts-a.ts);
   fitBonuses();
   S.stravaSeen=S.stravaSeen.slice(-300);S.stravaAt=Date.now();S.stravaOk=1;
   msg.textContent=n?`Synced ${n} new activit${n>1?'ies':'y'} from Strava.`:'Up to date with Strava.';
