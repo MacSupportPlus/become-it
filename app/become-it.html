@@ -124,6 +124,7 @@ section.view.on{display:block}
 .tl .k-block .rail{background:var(--coral)}
 .tl .k-mark .rail{background:var(--gold)}
 .tl .k-fixed .rail{background:#6fd3ff}
+.tl .k-done .rail{background:var(--ok)}.tl .k-done .t s{opacity:.75}.tl .k-done .t small{color:var(--ok)!important;font-weight:700}.tl .k-done .chk{background:var(--ok);color:#0a1514;border-color:var(--ok)}#tlsum{color:var(--ok);font-weight:800;margin:4px 0 6px}
 .tl .k-mark .t{color:var(--gold);font-family:Teko;font-size:22px}
 .tl .t{font-weight:800}
 .tl .t small{display:block;font-weight:600;color:var(--mute)}
@@ -338,7 +339,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <div class="pviews" role="tablist" aria-label="Schedule view"><button type="button" data-pv="day" role="tab">Day</button><button type="button" data-pv="week" role="tab">Week</button><button type="button" data-pv="month" role="tab">Month</button></div>
    <div class="pnav"><button type="button" id="pprev" aria-label="Previous">‹</button><b id="plabel"></b><button type="button" id="pnext" aria-label="Next">›</button><button type="button" id="ptoday">Today</button></div>
    <div id="pinfo"></div>
-   <ul class="tl" id="tl"></ul><div id="nofit"></div><div id="pother"></div>
+   <p id="tlsum"></p><ul class="tl" id="tl"></ul><div id="nofit"></div><div id="pother"></div>
   </div>
   <div class="card">
    <h3 style="margin-bottom:4px">Work board</h3>
@@ -1516,7 +1517,11 @@ function renderPlan(){
  const bl=todayBlocks(),lost=bl.reduce((a,b)=>a+(b.e-b.s),0);
  $('plansub').textContent=(S.off.includes(today())?'Day off. ':'')+`Planned from now until ${fmtT(toMin(S.dayc.sleep))}, around your meetings. Log a surprise meeting or call and the rest of the day shifts around it.`;
  renderBoard();renderCal();safe('schedule',renderSched);safe('in progress',renderInProg);
- $('tl').innerHTML=P.items.filter(i=>i.k!=='mark'||i.s>=Math.min(nm,toMin(S.dayc.wake))||true).map(i=>{
+ const doneIt=S.quests.filter(q=>isDone(q)&&activeToday(q)).map(q=>{const e=S.log.find(x=>x.id===q.logId);const d=e?new Date(e.ts):null;return {k:'done',q,s:d&&dstr(d)===today()?d.getHours()*60+d.getMinutes():toMin(S.dayc.wake)}});
+ const items=[...P.items,...doneIt].sort((a,b)=>a.s-b.s||(a.k==='done'?-1:0)-(b.k==='done'?-1:0));
+ $('tlsum').textContent=doneIt.length?`✓ ${doneIt.length} done today · ${doneIt.reduce((a,i)=>a+i.q.xp,0)} XP earned from missions`:'';
+ $('tl').innerHTML=items.map(i=>{
+  if(i.k==='done'){const q=i.q,nx=S.quests.filter(x=>x.from===q.id&&!isDone(x));return `<li class="k-done"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t"><s>${esc(q.t)}</s><small>✓ Done · +${q.xp} XP${nx.length?' · ↳ next: '+nx.map(x=>esc(x.t)+(x.day&&x.day!==today()?' ('+dayWord(x.day)+')':'')).join(', '):''}</small></span><button class="chk on" data-q="${esc(q.id)}" aria-label="Undo ${esc(q.t)}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button></li>`}
   if(i.k==='now')return `<li class="now"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">NOW</span><span></span></li>`;
   if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
   if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
@@ -2161,7 +2166,7 @@ const dLong=d=>parseD(d).toLocaleDateString(undefined,{weekday:'long',month:'sho
 function renderSched(){
  if(!pv.d)pv.d=today();const t=today(),isT=pv.mode==='day'&&pv.d===t;
  document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pv===pv.mode));
- $('tl').hidden=$('nofit').hidden=!isT;$('pother').hidden=isT;
+ $('tl').hidden=$('nofit').hidden=$('tlsum').hidden=!isT;$('pother').hidden=isT;
  const dlh=dl=>dl.map(b=>`<div class="pin dl">⚑ Due: ${esc(b.t)}${b.steps?.length?` · ${b.steps.filter(x=>x.done).length}/${b.steps.length} steps`:''}</div>`).join('');
  if(pv.mode==='day'){
   $('plabel').textContent=pv.d===t?'Today':pv.d===addD(t,1)?'Tomorrow':dLong(pv.d);
