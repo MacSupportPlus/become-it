@@ -30,6 +30,32 @@ const tail = `
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+// iPhone keeps a Home Screen app paused in memory, so it can miss updates.
+// When the app opens or comes back to the front online, check for a newer version and reload into it.
+(() => {
+  let checking = false;
+  async function checkForUpdate() {
+    if (checking || !navigator.onLine || document.visibilityState !== 'visible') return;
+    checking = true;
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const { version } = await r.json();
+      let tried = '';
+      try { tried = sessionStorage.getItem('bi-update-tried') || ''; } catch (e) {}
+      if (version && version !== '__BUILD_VERSION__' && tried !== version) {
+        try { sessionStorage.setItem('bi-update-tried', version); } catch (e) {}
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update().catch(() => {});
+        location.reload();
+        return;
+      }
+    } catch (e) {}
+    checking = false;
+  }
+  addEventListener('load', () => setTimeout(checkForUpdate, 1500));
+  document.addEventListener('visibilitychange', checkForUpdate);
+  addEventListener('online', checkForUpdate);
+})();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
 `;
@@ -57,5 +83,7 @@ const sw = fs.readFileSync(path.join(root, 'scripts', 'sw.template.js'), 'utf8')
   .replace('__VERSION__', version)
   .replace('__FILES__', JSON.stringify(list));
 fs.writeFileSync(path.join(dist, 'sw.js'), sw);
+fs.writeFileSync(path.join(dist, 'index.html'), html.replace('__BUILD_VERSION__', version));
+fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version }));
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
 console.log(`Built dist/ (version ${version}, ${list.length} files cached for offline)`);
