@@ -229,6 +229,8 @@ input::-webkit-date-and-time-value{text-align:start}
 .feels button small{display:block;font-weight:600;color:var(--mute);font-size:13px}
 .feels button[data-f=nervous]{border-left:5px solid var(--gold)}.feels button[data-f=dread]{border-left:5px solid var(--coral)}
 .feels button[data-f=great]{border-left:5px solid var(--ok)}.feels button[data-f=okay]{border-left:5px solid #6fd3ff}
+.ipc{border-color:var(--gold)!important}.ipc .rw .t small{display:block;color:var(--mute);font-weight:600}.ipc .rw{gap:8px;flex-wrap:wrap}.ipc .ipa{display:flex;gap:6px;flex:0 0 auto}.ipc .ipa button{min-height:36px;padding:0 10px;font-size:13px}
+.tlst{display:inline-flex;gap:6px;flex-wrap:wrap}.tlst .startb{margin-top:4px;min-height:32px;padding:0 10px}.ipb{color:var(--gold);font-weight:700}
 .startb{min-height:36px;padding:0 10px;font-size:13px;background:var(--teal);color:#fff}
 .pep{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel2);border-radius:14px;padding:12px;margin:10px 0}
 .pep svg{width:72px;height:72px}
@@ -291,6 +293,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <div class="row" style="align-items:baseline;margin-bottom:10px"><h3 style="flex:1 1 auto">Challenges</h3><span class="sub" style="margin:0;flex:0 0 auto" id="chalreset"></span></div>
    <div class="chal" id="chal"></div>
   </div>
+  <div class="card ipc" id="inprog" hidden></div>
   <h2 id="todayh">Checklist</h2>
   <p class="sub" id="todaysub"></p>
   <ul class="quests" id="qlist"></ul>
@@ -315,6 +318,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
  <section class="view" id="v-plan">
   <h2>Today’s plan</h2>
   <p class="sub" id="plansub"></p>
+  <div class="card ipc" id="inprog2" hidden></div>
   <div class="card">
    <h3 style="margin-bottom:10px">Got pulled into something?</h3>
    <div class="quick" id="quick"></div>
@@ -918,6 +922,14 @@ const dow=()=>new Date().getDay();
 function activeToday(q){const t=today();if(q.work&&q.rep!=='once'&&S.off.includes(t))return false;if(q.rep==='daily')return true;if(q.rep==='week3')return q.done===t||liftCount(q)<3;if(q.rep==='weekdays')return dow()>0&&dow()<6;return !q.day||q.day<=t&&(!q.done||q.done===t)}
 const liftCount=q=>(q.wdone||[]).filter(d=>d>=weekKey()&&d!==today()).length+(q.done===today()?1:0);
 const isDone=q=>q.rep==='once'?!!q.done:q.done===today();
+/* in progress: started and not finished. Once-missions stay in progress across days until done or paused; repeating ones only for the day */
+const inProg=q=>!!q.started&&!isDone(q)&&(q.fday===today()||q.rep==='once');
+function agoTxt(ts){const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return 'just now';if(m<60)return m+' min ago';if(m<1440&&dstr(new Date(ts))===today())return Math.round(m/60)+' h ago';const d=Math.round((parseD(today())-parseD(dstr(new Date(ts))))/864e5);return d===1?'yesterday':d+' days ago'}
+function inProgHtml(){const L=S.quests.filter(inProg).sort((a,b)=>a.started-b.started);if(!L.length)return '';
+ const old=L.filter(q=>q.fday!==today()).length;
+ return `<h3 style="margin-bottom:4px">In progress (${L.length})</h3><p class="sub" style="margin:0 0 6px">${old?`<b class="ipb">${old} started on an earlier day.</b> Finish it or pause it so nothing hangs.`:'Finish what you start. Tap Finish when it’s done, or Pause to put it back on the list.'}</p>`+L.map(q=>`<div class="rw" data-ip="${esc(q.id)}"><div class="t" style="flex:1 1 180px">${esc(q.t)}<small>Started ${agoTxt(q.started)}${q.fday!==today()?' ⚠':''} · ${q.min} min · +${q.xp} XP${q.step1?' · first step: '+esc(q.step1):''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''}</small></div><div class="ipa"><button type="button" class="go" data-ipf="1">✓ Finish</button><button type="button" data-ipp="1">Pause</button></div></div>`).join('')}
+function renderInProg(){const h=inProgHtml();for(const id of ['inprog','inprog2']){const el=$(id);if(!el)continue;el.innerHTML=h;el.hidden=!h}}
+function pauseQ(q){const old={started:q.started,fday:q.fday,feel:q.feel,step1:q.step1};q.started=0;q.fday='';commit();toast('Paused. It’s back on your list.',()=>{Object.assign(q,old);commit()})}
 const visibleQuests=()=>S.quests.filter(q=>activeToday(q)&&q.skip!==today());
 const atOf=q=>q.atToday?.day===today()?q.atToday.at:q.at;
 const tlRank=i=>i.k==='now'?0:i.k==='mark'?(i.t==='Work ends'?1:2):3;
@@ -1189,11 +1201,12 @@ function renderHome(){
  const when=Object.fromEntries(P.items.filter(i=>i.q).map(i=>[i.q.id,i.s]));
  $('todaysub').textContent=qs.length?`${done} of ${qs.length} done. ${xpLeft} XP still up for grabs. The priority target pays double.`:'Nothing on the list. Add something above.';
  qs.sort((a,b)=>isDone(a)-isDone(b)||(b.id===pid)-(a.id===pid)||(when[a.id]??9999)-(when[b.id]??9999));
+ safe('in progress',renderInProg);
  $('qlist').innerHTML=qs.map(q=>{const dn=isDone(q),p=q.id===pid&&!dn,sz=SIZES.find(s=>s[2]===q.xp);return `<li class="q${dn?' done':''}${p?' prio':''}" data-id="${esc(q.id)}">
   <button class="chk" data-act="tog" aria-label="${dn?'Undo':'Complete'} ${esc(q.t)}" aria-pressed="${dn}">${dn?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button>
-  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&q.fday===today()&&q.started?` · <b style="color:var(--gold)">started ${Math.max(0,Math.round((Date.now()-q.started)/6e4))} min ago${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
+  <div class="t">${p?'<span class="tag">PRIORITY ×2</span>':''}${q.xp>=100?'<span class="tag" style="background:#b04fd0">BOSS</span>':''}${esc(q.t)}<small>${q.tag?`<span class="pill" style="color:var(--gold)">${esc(q.tag)}</span> `:''}${AN[q.area]||''}${q.subs?.length?` · ${q.subs.filter(x=>x.done).length}/${q.subs.length} steps`:''} · ${q.min} min${q.work?' · work':''} · ${q.rep==='once'?'once':q.rep==='daily'?'daily':q.rep==='week3'?liftCount(q)+' of 3 this week':'weekdays'}${q.habit==='run'||q.habit==='yoga'||q.habit==='lift'?' · auto from Strava':''}${(q.id==='s3'||/plan tomorrow/i.test(q.t))&&!dn?` · <b style="color:var(--gold)">${tomCount()}/3 to-dos set for tomorrow. Add them with “tomorrow” in Add to-dos</b>`:''}${!dn&&when[q.id]!=null?' · '+fmtT(when[q.id]):''}${!dn&&inProg(q)?` · <b style="color:var(--gold)">▶ in progress, started ${agoTxt(q.started)}${q.step1?' · first step: '+esc(q.step1):''}</b>`:''}</small></div>
   <span class="xp">+${q.xp*(p?2:1)}</span>
-  <div class="qa">${!dn&&!(q.fday===today()&&q.started)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
+  <div class="qa">${!dn&&!inProg(q)?`<button class="startb" data-act="start" aria-label="Start ${esc(q.t)}">Start</button>`:''}<button data-act="edit" aria-label="Edit ${esc(q.t)}">✎ Edit</button><button class="x" data-act="del" aria-label="Delete ${esc(q.t)}" style="margin-left:auto">×</button></div></li>`}).join('');
  const wis=WISDOM[Math.floor(parseD(today())/864e5)%WISDOM.length];
  $('wisdom').innerHTML=`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none">${ICON.inventor}</svg><div><b>Wisdom card: ${esc(wis[0])}</b><p>${esc(wis[1])}</p></div>`;
  const rd=S.streak.last===today(),xpT=L.reduce((a,e)=>a+Math.max(0,e.xp),0);
@@ -1465,13 +1478,13 @@ function renderPlan(){
  const P=plan(),nm=nowMin();
  const bl=todayBlocks(),lost=bl.reduce((a,b)=>a+(b.e-b.s),0);
  $('plansub').textContent=(S.off.includes(today())?'Day off. ':'')+`Planned from now until ${fmtT(toMin(S.dayc.sleep))}, around your meetings. Log a surprise meeting or call and the rest of the day shifts around it.`;
- renderBoard();renderCal();safe('schedule',renderSched);
+ renderBoard();renderCal();safe('schedule',renderSched);safe('in progress',renderInProg);
  $('tl').innerHTML=P.items.filter(i=>i.k!=='mark'||i.s>=Math.min(nm,toMin(S.dayc.wake))||true).map(i=>{
   if(i.k==='now')return `<li class="now"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">NOW</span><span></span></li>`;
   if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
   if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
   if(i.k==='block')return `<li class="k-block"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.b.t)}<small>${i.e-i.s} min · until ${fmtT(i.e)}</small></span><button class="x" data-b="${esc(i.b.id)}" aria-label="Remove">×</button></li>`;
-  const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${today()}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''} · +${q.xp} XP</small><button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${today()}">🕑 Change time</button></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
+  const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${today()}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''} · +${q.xp} XP${inProg(q)?` · <b class="ipb">▶ in progress, started ${agoTxt(q.started)}</b>`:''}</small><span class="tlst">${inProg(q)?'':`<button type="button" class="startb" data-st="${esc(q.id)}">▶ Start</button>`}<button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${today()}" aria-label="Change time">🕑 Time</button></span></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
  $('nofit').innerHTML=P.nofit.length?`<p class="sub" style="margin:12px 0 4px">${P.work?'Didn’t fit today. Do them if time opens up, or they roll to tomorrow:':'Not scheduled today (day off or no room). Work missions wait for your next workday:'}</p>`+P.nofit.map(q=>`<div class="rw"><div class="t">${esc(q.t)}<small style="display:block;color:var(--mute);font-weight:600">${q.min} min · +${q.xp} XP</small></div><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></div>`).join(''):'';
  const wk=S.log.filter(e=>e.kind==='interrupt'&&dstr(new Date(e.ts))>=weekKey()).reduce((a,e)=>a+(e.mins||0),0);
  $('lostmsg').textContent=`Interruptions: ${lost} min today, ${wk} min this week. Logging one earns 5 XP.`;
@@ -1487,8 +1500,10 @@ const setToday=()=>{if($('tws').value&&$('twe').value){S.wt={day:today(),s:$('tw
 $('tws').onchange=setToday;$('twe').onchange=setToday;
 $('twoff').onclick=()=>{S.wt={day:today(),off:true};commit();toast('Day off. Plan re-built')};
 $('twclear').onclick=()=>{delete S.wt;commit()};
+$('inprog').onclick=$('inprog2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-ip]').dataset.ip);if(!q)return;if(b.dataset.ipf)completeQuest(q);else if(b.dataset.ipp)pauseQ(q)};
 $('tl').onclick=$('nofit').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q);return}const b=e.target.closest('button');if(!b)return;
  if(b.dataset.q){const q=S.quests.find(x=>x.id===b.dataset.q);if(q)completeQuest(q)}
+ if(b.dataset.st){const q=S.quests.find(x=>x.id===b.dataset.st);if(q)openFeel(q);return}
  if(b.dataset.b){const i=S.blocks.findIndex(x=>x.id===b.dataset.b);if(i>=0){const bl=S.blocks.splice(i,1)[0];commit();toast('Removed',()=>{S.blocks.push(bl);commit()})}}};
 function interrupt(kind,who,mins,when){
  const nm=nowMin();const s=when<0?nm-mins:when>0?nm+5:nm;
@@ -2158,6 +2173,7 @@ function autoDone(id,re){try{const q=visibleQuests().find(q=>!isDone(q)&&(q.id==
 function glance(){const g=[],t=today(),nm=nowMin();
  try{const m=(S.cal||[]).filter(c=>c.date===t&&c.s>=nm).sort((a,b)=>a.s-b.s)[0];if(m)g.push(['plan',`Next meeting ${fmtT(m.s)}: ${m.t}`])}catch(e){}
  try{for(const b of (S.board||[]).filter(b=>b.col!=='done'&&b.due)){const d=Math.round((parseD(b.due)-parseD(t))/864e5),st=b.steps||[];g.push(['plan',`${b.t.slice(0,40)}${b.t.length>40?'…':''}: ${d<0?Math.abs(d)+' days late':d===0?'due today':'due in '+d+' day'+(d>1?'s':'')}${st.length?', '+st.filter(x=>x.done).length+'/'+st.length+' steps':''}`])}}catch(e){}
+ try{const ip=S.quests.filter(inProg),old=ip.filter(q=>q.fday!==t).length;if(ip.length)g.push(['home',`${ip.length} mission${ip.length>1?'s':''} in progress${old?`, ${old} from an earlier day`:''}: finish what you start`])}catch(e){}
  try{const lq=S.quests.find(q=>q.rep==='week3');if(lq){const n=liftCount(lq);if(n<3)g.push(['home',`Lifting ${n} of 3 this week`])}}catch(e){}
  try{const due=dueQs().length;if(due)g.push(['learn',`${due} reading question${due>1?'s':''} due`])}catch(e){}
  try{const pend=(S.bets?.items||[]).filter(b=>b.res==='pending').length,rev=(S.bets?.items||[]).filter(b=>b.res!=='pending'&&!b.review).length;if(pend)g.push(['money',`${pend} bet${pend>1?'s':''} waiting on a result`]);if(rev)g.push(['money',`${rev} settled bet${rev>1?'s':''} to review (+10 XP each)`])}catch(e){}
