@@ -1918,6 +1918,8 @@ function openTutor(){
  $('tutor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function getSample(){if(sampleFn)return sampleFn;if(!window.claude?.use)return null;try{sampleFn=await claude.use('sample')}catch(e){}return sampleFn}
+/* Jason bets in the US (DraftKings): odds always in American format */
+const ODDS_RULE='If odds, betting lines or payouts come up, ALWAYS use American odds like -110, +150, -250 (the format US sportsbooks such as DraftKings show). Do not use decimal (European) or fractional odds anywhere, including examples, questions and answer choices, unless the learner explicitly asks about other formats. Convert with American formulas: implied probability for negative odds = |odds| / (|odds| + 100), for positive odds = 100 / (odds + 100); profit on a $100 stake = odds for plus odds, 100 * 100 / |odds| for minus odds; a parlay multiplies each leg\'s payout factor (1 + profit per $1).';
 async function lesson(s){
  if(busy)return;
  if(!navigator.onLine){$('tbody').innerHTML='<p class="empty">Training needs internet. Everything else works offline.</p>';return}
@@ -1928,6 +1930,7 @@ async function lesson(s){
 Their mastery is ${s.m}% (0 = complete beginner, 100 = expert). Pitch it just above their level. They have answered ${s.n} questions so far.
 ${s.misses.length?'They recently got these wrong, so revisit the weakest one from a new angle before moving on: '+s.misses.slice(-4).join(' | '):'Start with the most foundational idea they have not covered.'}
 Topics already covered: ${(s.done||[]).slice(-12).join(', ')||'none'}.
+${ODDS_RULE}
 Return JSON only: {"topic": short topic name, "lesson": 120-200 words, plain text, with one concrete everyday example and short paragraphs separated by blank lines, "question": one multiple-choice question testing the lesson, "choices": exactly 4 strings, "answer": index 0-3 of the correct choice, "explain": 1-3 sentences on why the answer is right}`;
  try{
   const r=await sm.json(prompt,{modelTier:'default'});
@@ -1962,7 +1965,8 @@ $('askform').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim(
  if(!navigator.onLine){out.textContent='Asking needs internet.';return}
  const sm=await getSample();if(!sm){out.textContent='Asking isn’t available in this view. Open the app in Claude.';return}
  busy=true;out.textContent='Thinking…';
- try{await sm(`Explain this clearly to a curious adult who wants to truly understand it, not just memorize it. Use plain text (no markdown symbols), short paragraphs, one everyday analogy, and end with one line starting "Try this:" suggesting a tiny way to test or apply it. Keep it under 250 words.\n\nQuestion: ${q}`,{cache:false,onText:({text})=>{out.textContent=text}});
+ try{await sm(`${ODDS_RULE}
+Explain this clearly to a curious adult who wants to truly understand it, not just memorize it. Use plain text (no markdown symbols), short paragraphs, one everyday analogy, and end with one line starting "Try this:" suggesting a tiny way to test or apply it. Keep it under 250 words.\n\nQuestion: ${q}`,{cache:false,onText:({text})=>{out.textContent=text}});
   award(5,'mind','Asked: '+q,'learn');commit();
  }catch(err){out.textContent=err?.code==='rate_limited'?'Too many questions for now. Try again soon.':'Couldn’t get an answer. Try again.'}
  busy=false};
