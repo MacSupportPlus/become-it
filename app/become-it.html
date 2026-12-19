@@ -748,7 +748,7 @@ function migrate(s){
  if(!s.fitAdded){s.fitAdded=1;s.quests=s.quests.filter(q=>!(q.id==='s5'&&!q.done));for(const h of [{id:'h-yoga',t:'Yoga',area:'body',xp:25,min:30,rep:'daily',habit:'yoga',done:''},{id:'h-run',t:'Run',area:'body',xp:25,min:35,rep:'daily',habit:'run',done:''},{id:'h-lift',t:'Lift weights',area:'body',xp:25,min:60,rep:'week3',habit:'lift',wdone:[],done:''}])if(!s.quests.some(q=>q.id===h.id))s.quests.push(h)}
  s.bless??=[];
  if(!s.shopV2){s.shopV2=1;s.rewards=s.rewards.filter(r=>!['r1','r2','r3'].includes(r.id));const T=[['Post-run smoothie',20],['An episode of your show',25],['Hour of gaming',30],['Hot bath',20],['New playlist session',20],['Fancy coffee',40],['Takeout night',120],['Movie night',100],['Sleep in',150],['New book',150],['Game on TV with snacks',200],['Massage',800],['Running socks or gear',500],['Day trip',1000],['Concert or game ticket',1000],['New running shoes',2500],['Race entry',2500],['Weekend trip',4000]];s.rewards.push(...T.map(([t,c],i)=>({id:'t'+i,t,cost:c})))}s.stravaSeen??=[];
- s.cal??=[];if(!s.dueFix){s.dueFix=1;const b1=s.board?.find(b=>b.id==='b1');if(b1?.due==='2026-12-31')b1.due='2026-12-30'}s.off??=[];if(!s.xmasOff){s.xmasOff=1;if(!s.off.includes('2026-12-25')){s.off.push('2026-12-25');s.off.sort()}s.cal=s.cal.filter(c=>c.date!=='2026-12-25')}s.board??=null;
+ s.cal??=[];if(!s.dueFix){s.dueFix=1;const b1=s.board?.find(b=>b.id==='b1');if(b1?.due==='2026-12-31')b1.due='2026-12-30'}s.off??=[];if(!s.oddsReset&&s.learn?.subjects){s.oddsReset=1;for(const x of s.learn.subjects)if(/odds|bet/i.test(x.name)){x.m=0;x.n=0;x.misses=[];x.done=[]}}if(!s.xmasOff){s.xmasOff=1;if(!s.off.includes('2026-12-25')){s.off.push('2026-12-25');s.off.sort()}s.cal=s.cal.filter(c=>c.date!=='2026-12-25')}s.board??=null;
  if(!s.calSeeded){s.calSeeded=1;const su='Cortana Daily Standup',ev=[];
   for(const d of ['2026-12-17','2026-12-18','2026-12-21','2026-12-22','2026-12-25','2026-12-28','2026-12-29','2026-12-30'])ev.push([d,'08:30','08:45',su]);
   ev.push(['2026-12-17','11:30','13:00','YE Team Luncheon and White Elephant'],['2026-12-18','09:00','09:30','Cortana Tech Meeting'],['2026-12-21','09:00','10:00','Weekly Cortana Team PR Review'],['2026-12-28','09:00','10:00','Weekly Cortana Team PR Review'],['2026-12-28','14:00','15:00','GNS Radix / App Dev Guild']);
@@ -1912,14 +1912,16 @@ function openTutor(){
  const s=S.learn.subjects.find(x=>x.id===cur);if(!s)return;
  $('tutor').hidden=false;$('tsubj').textContent=s.name;
  $('tstat').textContent=`${s.m}% mastery · ${s.n} questions answered`+(s.misses.length?` · gaps to close: ${s.misses.slice(-3).join('; ')}`:'');
- $('tbody').innerHTML=`<div class="row"><button class="go" id="tgo" type="button">${s.n?'Next lesson':'Start training'}</button><button id="tdel" type="button">Remove subject</button></div>`;
+ $('tbody').innerHTML=`<div class="row"><button class="go" id="tgo" type="button">${s.n?'Next lesson':'Start training'}</button>${s.n?'<button id="treset" type="button">Start over at lesson 1</button>':''}<button id="tdel" type="button">Remove subject</button></div>`;
  $('tgo').onclick=()=>lesson(s);
+ if($('treset'))$('treset').onclick=()=>{const old={m:s.m,n:s.n,misses:[...s.misses],done:[...(s.done||[])]};s.m=0;s.n=0;s.misses=[];s.done=[];commit();openTutor();toast('Back to lesson 1. Your XP stays.',()=>{Object.assign(s,old);commit();openTutor()})};
  $('tdel').onclick=()=>{const i=S.learn.subjects.indexOf(s);S.learn.subjects.splice(i,1);cur=null;$('tutor').hidden=true;commit();toast('Subject removed',()=>{S.learn.subjects.splice(i,0,s);commit()})};
  $('tutor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function getSample(){if(sampleFn)return sampleFn;if(!window.claude?.use)return null;try{sampleFn=await claude.use('sample')}catch(e){}return sampleFn}
 /* Jason bets in the US (DraftKings): odds always in American format */
 const ODDS_RULE='If odds, betting lines or payouts come up, ALWAYS use American odds like -110, +150, -250 (the format US sportsbooks such as DraftKings show). Do not use decimal (European) or fractional odds anywhere, including examples, questions and answer choices, unless the learner explicitly asks about other formats. Convert with American formulas: implied probability for negative odds = |odds| / (|odds| + 100), for positive odds = 100 / (odds + 100); profit on a $100 stake = odds for plus odds, 100 * 100 / |odds| for minus odds; a parlay multiplies each leg\'s payout factor (1 + profit per $1).';
+const ODDS_TEACH=`This learner found the math confusing before, so go slowly. Lesson order for a beginner: 1) what the minus and plus signs mean (minus = favorite, how much you risk to win $100; plus = underdog, how much you win on a $100 bet), 2) profit and payout on any stake, 3) implied probability, 4) the vig and why -110 on both sides is the book's edge, 5) break-even win rate, 6) parlays, 7) expected value. Never skip ahead. Show EVERY arithmetic step with real numbers on its own line, e.g. "-110: risk $110 to win $100. Bet $20: 20 x 100 / 110 = $18.18 profit." and "Implied probability of -110: 110 / (110 + 100) = 110 / 210 = 0.524 = 52.4%". Use small round stakes like $10, $20, $100. The quiz question must be answerable by repeating the exact steps shown.`;
 async function lesson(s){
  if(busy)return;
  if(!navigator.onLine){$('tbody').innerHTML='<p class="empty">Training needs internet. Everything else works offline.</p>';return}
@@ -1930,7 +1932,7 @@ async function lesson(s){
 Their mastery is ${s.m}% (0 = complete beginner, 100 = expert). Pitch it just above their level. They have answered ${s.n} questions so far.
 ${s.misses.length?'They recently got these wrong, so revisit the weakest one from a new angle before moving on: '+s.misses.slice(-4).join(' | '):'Start with the most foundational idea they have not covered.'}
 Topics already covered: ${(s.done||[]).slice(-12).join(', ')||'none'}.
-${ODDS_RULE}
+${ODDS_RULE}${/odds|bet|gambl|wager/i.test(s.name)?'\n'+ODDS_TEACH:''}
 Return JSON only: {"topic": short topic name, "lesson": 120-200 words, plain text, with one concrete everyday example and short paragraphs separated by blank lines, "question": one multiple-choice question testing the lesson, "choices": exactly 4 strings, "answer": index 0-3 of the correct choice, "explain": 1-3 sentences on why the answer is right}`;
  try{
   const r=await sm.json(prompt,{modelTier:'default'});
