@@ -127,6 +127,8 @@ section.view.on{display:block}
 .tl .k-mark .rail{background:var(--gold)}
 .tl .k-fixed .rail{background:#6fd3ff}
 .mv{min-height:36px!important;min-width:36px;padding:0 8px!important;font-size:16px!important;background:transparent;border:1px solid var(--line)}.mv:disabled{opacity:.3}
+#pkbig{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}#pkbig>div{padding:8px!important;min-width:0}#pkbig span{font-size:12px!important;display:block;line-height:1.2}#pkbig b{font-size:24px!important;line-height:1.1;display:block}
+.pk{border-top:1px solid var(--line);padding:10px 0}.pk .pkh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pk .pkh b{flex:1 1 auto}.pk .m{color:var(--mute);font-weight:600;font-size:14px;white-space:pre-line}.pk .pos{color:var(--ok)}.pk .neg{color:var(--coral)}.pk .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pk .acts button{min-height:36px;padding:0 10px;font-size:13px}.pk .clr{display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-top:6px}
 .shotrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.shotrow input[type=text]{width:100%}.shotrow small{display:block;color:var(--mute);font-weight:600;margin-top:4px}
 .pin.ad{background:rgba(122,140,255,.16);border:1px solid #7a8cff;color:#cfd5ff;font-weight:800;cursor:pointer}.pin.ad small{color:var(--mute);font-weight:600}
 .tl .k-done .rail{background:var(--ok)}.tl .k-done .t s{opacity:.75}.tl .k-done .t small{color:var(--ok)!important;font-weight:700}.tl .k-done .chk{background:var(--ok);color:#0a1514;border-color:var(--ok)}#tlsum{color:var(--ok);font-weight:800;margin:4px 0 6px}
@@ -509,6 +511,21 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
    <div class="row" style="margin-bottom:10px"><div style="flex:0 1 170px"><label for="bstart">Starting bankroll</label><input id="bstart" type="number" inputmode="decimal" min="0" step="1"></div><div style="flex:0 1 170px"><label for="blimit">Weekly stake limit</label><input id="blimit" type="number" inputmode="decimal" min="0" step="1" placeholder="No limit"></div><div style="flex:0 1 auto"><label for="bbud">Add results to budget</label><input id="bbud" type="checkbox"></div></div>
    </div></details>
   </div>
+  <div class="card" id="picklab">
+   <h3 style="margin-bottom:4px">Picks lab <small style="color:var(--mute);font-weight:700">· practice, no money</small></h3>
+   <p class="sub" style="margin:0 0 10px">Make your own win % before you look at the odds, log the pick, then add the closing line at kickoff. Beating the closing line again and again is the best sign your reads are sharp. XP is for the work: 10 for a pick with your own number (3 a day), 10 for adding the closing line. Never for winning.</p>
+   <div class="big" id="pkbig"></div>
+   <div id="pklist"></div>
+   <h3 style="margin:14px 0 6px;font-size:22px" id="pkformh">Log a practice pick</h3>
+   <form id="pkform">
+    <div class="row"><div style="flex:2 1 200px"><label for="pkgame">Game</label><input id="pkgame" placeholder="Bills at Chiefs" required></div><div style="flex:2 1 200px"><label for="pkside">Your pick</label><input id="pkside" placeholder="Bills ML" required></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:1 1 140px"><label for="pkest">Your win % (before odds)</label><input id="pkest" type="number" inputmode="decimal" min="1" max="99" step="0.5" placeholder="45"></div><div style="flex:1 1 140px"><label for="pkodds">Odds you’d take</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkodds" aria-label="Switch plus or minus" style="flex:0 0 44px;padding:0;font-size:20px">±</button><input id="pkodds" placeholder="+130" inputmode="decimal" style="min-width:0"></div></div><div style="flex:1 1 140px"><label for="pkopp">Other side (optional)</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkopp" aria-label="Switch plus or minus" style="flex:0 0 44px;padding:0;font-size:20px">±</button><input id="pkopp" placeholder="-150" inputmode="decimal" style="min-width:0"></div></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:1 1 140px"><label for="pkbook">App</label><input id="pkbook" list="pkbooks" placeholder="DraftKings"><datalist id="pkbooks"><option value="DraftKings"><option value="FanDuel"><option value="BetMGM"><option value="Caesars"><option value="ESPN Bet"></datalist></div><div style="flex:1 1 140px"><label for="pkbest">Best price elsewhere (optional)</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkbest" aria-label="Switch plus or minus" style="flex:0 0 44px;padding:0;font-size:20px">±</button><input id="pkbest" placeholder="+135" inputmode="decimal" style="min-width:0"></div></div></div>
+    <label for="pkwhy" style="margin-top:8px">Why (your read)</label><textarea id="pkwhy" style="min-height:60px" placeholder="Bills run defense matches up well, Chiefs on a short week…"></textarea>
+    <p class="sub" id="pkcalc" style="margin:8px 0 0;font-weight:700;white-space:pre-line"></p>
+    <div class="row" style="margin-top:10px"><button class="go" type="submit" id="pksave">Log pick</button><button type="button" id="pkcancel" hidden>Cancel edit</button></div>
+   </form>
+  </div>
  </section>
 
  <!-- LOCKER -->
@@ -678,7 +695,7 @@ const RANKS=[[1,'Novice'],[5,'Apprentice'],[10,'Journeyman'],[20,'Adept'],[30,'E
 const RCOL=['#9cb8b3','#cd8a4c','#c9d1d6','#ffc928','#6fd3ff','#ff5a3c','#e86bff'];
 const CATS=['Food','Home & bills','Transport','Fun','Sports bets','Health','Learning','Shopping','Saving','Other'];
 const KINDS=[['did','Did something','What did you do?','Called Mom, listened more than I talked',''],['food','Ate','What did you eat?','Eggs, toast and coffee','body'],['person','Met someone','Name, where you met, what to remember','Marcus, barber on 5th, has twin daughters, Bulls fan','people'],['remember','Remember this','What do you want to remember?','Car registration renews in March','vision'],['idea','Idea','What’s the idea?','App that turns chores into a game','craft']];
-const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',read:'Reading'};
+const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',pick:'Practice pick',read:'Reading'};
 const WISDOM=[
  ['Small beats big','A small thing done today beats a big thing planned for someday.'],
  ['Plan the night before','Tomorrow goes better when you pick its three most important missions tonight.'],
@@ -735,7 +752,7 @@ function starter(){
 function migrate(s){
  if(s.paths&&!s.areas){s.areas={};for(const [k,v] of Object.entries(s.paths)){const a=OLDMAP[k]||'mind';s.areas[a]=(s.areas[a]||0)+v}}
  s.areas??={};
- s.bets??={start:0,limit:0,bud:true,items:[]};
+ s.bets??={start:0,limit:0,bud:true,items:[]};s.picks??=[];
  s.books??=[];
  for(const q of s.quests){if(!q.area)q.area=OLDMAP[q.path]||'mind';if(!q.rep)q.rep=q.daily?'daily':'once';q.min??=30}
  for(const e of s.log)if(e.path&&!e.area)e.area=OLDMAP[e.path]||e.path;
@@ -2102,6 +2119,50 @@ function betWeekStake(){const wk=weekKey();return S.bets.items.filter(b=>b.date>
 function betBudget(b){const i=S.money.items.findIndex(x=>x.id===b.mid);if(i>=0)S.money.items.splice(i,1);b.mid='';
  if(!S.bets.bud||b.res==='pending'||b.res==='push')return;const amt=r2(Math.abs(betProfit(b)));if(!amt)return;
  const it={id:uid(),ts:Date.now(),type:b.res==='win'?'in':'out',amt,cat:'Sports bets',note:(b.res==='win'?'Won: ':'Lost: ')+b.pick,date:b.date};S.money.items.push(it);b.mid=it.id}
+
+/* Picks lab: paper trading with closing line value */
+const impP=o=>{const t=String(o||'').replace(/[−–]/g,'-').trim(),n=parseFloat(t);if(!n||Math.abs(n)<100)return null;return n<0?-n/(-n+100):100/(n+100)};
+const winPer1=o=>{const n=parseFloat(String(o).replace(/[−–]/g,'-'));return n<0?100/-n:n/100};
+const pct=x=>(x*100).toFixed(1)+'%';
+const cleanOdds=v=>{const t=String(v||'').replace(/[−–]/g,'-').replace(/\s/g,'');if(!t)return '';const n=parseFloat(t);if(!n||Math.abs(n)<100)return null;return (n>0?'+':'')+Math.round(n)};
+function pickMath(o,opp,est){const out=[];const ip=impP(o);if(ip==null)return {lines:out};
+ out.push(`${fmtOdds(o)} needs ${pct(ip)} to break even`+(parseFloat(o)<0?` (${Math.abs(parseFloat(o))} / (${Math.abs(parseFloat(o))} + 100))`:` (100 / (${parseFloat(o)} + 100))`)+'.');
+ let fair=null;const io=impP(opp);
+ if(io!=null){const sum=ip+io;fair=ip/sum;out.push(`Both sides: ${pct(ip)} + ${pct(io)} = ${pct(sum)}. The book holds ${pct(1-1/sum)} whoever wins.`);out.push(`No-vig fair chance for your side: ${pct(fair)}.`)}
+ let edge=null,ev=null;if(est>0&&est<100){const p=est/100;edge=p-ip;ev=p*winPer1(o)*100-(1-p)*100;out.push(`Your number ${est}% vs ${pct(ip)} needed: edge ${edge>=0?'+':''}${(edge*100).toFixed(1)} points. EV of a $100 bet: ${ev>=0?'+':'−'}$${Math.abs(ev).toFixed(2)}.`+(edge<.03&&edge>=0?' Thin. Sharp bettors want about 3+ points.':edge<0?' No value at this price.':''))}
+ return {lines:out,ip,fair,edge,ev}}
+function clvOf(k){const a=impP(k.odds),c=impP(k.close);if(a==null||c==null)return null;
+ let ca=c,cf=null;const co=impP(k.closeOpp);if(co!=null)cf=c/(c+co);
+ return {pts:(c-a)*100,fairPts:cf!=null?(cf-a)*100:null}}
+let pkEdit=null;
+function pkCalc(){const m=pickMath($('pkodds').value,$('pkopp').value,parseFloat($('pkest').value));const b=impP($('pkbest').value),a=impP($('pkodds').value);
+ $('pkcalc').textContent=m.lines.join('\n')+(b!=null&&a!=null&&b<a?`\nShopping: ${fmtOdds(cleanOdds($('pkbest').value))} elsewhere needs only ${pct(b)}, ${((a-b)*100).toFixed(1)} points better. Take the best price.`:'')}
+['pkodds','pkopp','pkest','pkbest'].forEach(i=>$(i).addEventListener('input',pkCalc));
+document.addEventListener('click',e=>{if(e.target.closest('#pkform [data-pm]'))setTimeout(pkCalc,0)});
+function renderPicks(){S.picks??=[];const L=[...S.picks].sort((a,b)=>b.ts-a.ts);
+ const st=S.picks.filter(k=>k.res&&k.res!=='open'),w=st.filter(k=>k.res==='won').length,l=st.filter(k=>k.res==='lost').length,pu=st.filter(k=>k.res==='push').length;
+ const units=st.reduce((a,k)=>a+(k.res==='won'?winPer1(k.odds):k.res==='lost'?-1:0),0),risked=st.filter(k=>k.res!=='push').length;
+ const cl=S.picks.map(clvOf).filter(Boolean),avg=cl.length?cl.reduce((a,c)=>a+c.pts,0)/cl.length:null,beat=cl.filter(c=>c.pts>0).length;
+ $('pkbig').innerHTML=`<div><span>Record</span><b>${w}-${l}${pu?'-'+pu:''}</b></div><div><span>Units</span><b class="${units>=0?'pos':''}">${units>=0?'+':''}${units.toFixed(2)}u</b></div><div><span>ROI</span><b>${risked?(units/risked*100).toFixed(1)+'%':'—'}</b></div><div><span>Avg CLV</span><b class="${avg>0?'pos':''}">${avg==null?'—':(avg>0?'+':'')+avg.toFixed(1)+' pts'}</b></div><div><span>Beat the close</span><b>${cl.length?beat+' of '+cl.length:'—'}</b></div>`;
+ $('pklist').innerHTML=L.length?(cl.length>=10?`<p class="sub" style="margin:0 0 6px">${avg>0?'You’re beating the closing line on average. Keep going and keep it practice until you have a full season of proof.':'You’re not beating the close yet. That’s normal early. Focus on fewer, stronger reads.'}</p>`:'')+L.slice(0,40).map(k=>{const m=pickMath(k.odds,k.opp,k.est),c=clvOf(k);
+  return `<div class="pk" data-pk="${esc(k.id)}"><div class="pkh"><b>${esc(k.side)} ${esc(fmtOdds(k.odds))}</b><span class="badge">${k.res==='won'?'Hit':k.res==='lost'?'Miss':k.res==='push'?'Push':'Open'}</span></div>
+  <div class="m">${esc(k.game)}${k.book?' · '+esc(k.book):''} · ${parseD(k.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${k.est?` · your number ${k.est}%`:''}${m.ip!=null?` · needs ${pct(m.ip)}`:''}${m.edge!=null?` · edge <span class="${m.edge>=0?'pos':'neg'}">${m.edge>=0?'+':''}${(m.edge*100).toFixed(1)}</span>`:''}${m.fair!=null?` · no-vig ${pct(m.fair)}`:''}${k.why?'\n“'+esc(k.why)+'”':''}</div>
+  ${c?`<div class="m">Closed ${esc(fmtOdds(k.close))}: CLV <b class="${c.pts>0?'pos':'neg'}">${c.pts>0?'+':''}${c.pts.toFixed(1)} pts</b> ${c.pts>0?'(you beat the close)':'(the line moved against you)'}${c.fairPts!=null?` · vs no-vig close ${c.fairPts>0?'+':''}${c.fairPts.toFixed(1)}`:''}</div>`:`<div class="clr"><div style="flex:1 1 130px"><label for="pkc-${esc(k.id)}">Closing line</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkc-${esc(k.id)}" aria-label="Switch plus or minus" style="flex:0 0 40px;padding:0;font-size:18px">±</button><input id="pkc-${esc(k.id)}" placeholder="+120" inputmode="decimal" style="min-width:0"></div></div><div style="flex:1 1 130px"><label for="pkco-${esc(k.id)}">Other side close</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkco-${esc(k.id)}" aria-label="Switch plus or minus" style="flex:0 0 40px;padding:0;font-size:18px">±</button><input id="pkco-${esc(k.id)}" placeholder="-140" inputmode="decimal" style="min-width:0"></div></div><button type="button" data-pkclose="1" style="min-height:44px">Save close</button></div>`}
+  <div class="acts">${k.res==='open'?'<button type="button" data-pkr="won">Hit</button><button type="button" data-pkr="lost">Miss</button><button type="button" data-pkr="push">Push</button>':'<button type="button" data-pkr="open">Undo result</button>'}<button type="button" data-pke="1">✎ Edit</button><button type="button" data-pkd="1">Delete</button></div></div>`}).join(''):'<p class="empty">No practice picks yet. Start with one game this week.</p>';
+}
+$('pkform').onsubmit=e=>{e.preventDefault();const o=cleanOdds($('pkodds').value),op=cleanOdds($('pkopp').value),be=cleanOdds($('pkbest').value);
+ if(!o){toast('Enter the odds like -110 or +130');$('pkodds').focus();return}if(op===null||be===null){toast('Odds look off. Use American odds like -110 or +130');return}
+ const est=parseFloat($('pkest').value);const k=pkEdit?S.picks.find(x=>x.id===pkEdit):{id:uid(),ts:Date.now(),date:today(),res:'open'};
+ Object.assign(k,{game:$('pkgame').value.trim(),side:$('pkside').value.trim(),odds:o,opp:op||'',best:be||'',est:est>0&&est<100?est:null,book:$('pkbook').value.trim(),why:$('pkwhy').value.trim()});
+ if(!pkEdit){S.picks.push(k);if(k.est){const n=S.log.filter(x=>x.kind==='pick'&&dstr(new Date(x.ts))===today()).length;award(n<3?10:0,'money',`Practice pick: ${k.side} ${fmtOdds(o)} (your ${k.est}% vs ${pct(impP(o))} needed)`,'pick')}}
+ const was=!!pkEdit;pkEdit=null;$('pkform').reset();$('pkcalc').textContent='';$('pkformh').textContent='Log a practice pick';$('pksave').textContent='Log pick';$('pkcancel').hidden=true;commit();toast(was?'Pick updated':k.est?'Pick logged. Add the closing line at kickoff.':'Logged. Add your own win % next time for XP.')};
+$('pkcancel').onclick=()=>{pkEdit=null;$('pkform').reset();$('pkcalc').textContent='';$('pkformh').textContent='Log a practice pick';$('pksave').textContent='Log pick';$('pkcancel').hidden=true};
+$('pklist').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.pm)return;const k=S.picks.find(x=>x.id===b.closest('[data-pk]').dataset.pk);if(!k)return;
+ if(b.dataset.pkclose){const c=cleanOdds($('pkc-'+k.id).value),co=cleanOdds($('pkco-'+k.id).value);if(!c){toast('Enter the closing line like -125');return}if(co===null){toast('Other side looks off');return}k.close=c;k.closeOpp=co||'';if(!k.clvXp){k.clvXp=1;award(10,'money',`Closing line logged: ${k.side} took ${fmtOdds(k.odds)}, closed ${fmtOdds(c)}`,'pick')}commit();const cv=clvOf(k);toast(cv.pts>0?`Beat the close by ${cv.pts.toFixed(1)} points`:`Line moved against you by ${(-cv.pts).toFixed(1)} points`);return}
+ if(b.dataset.pkr){const old=k.res;k.res=b.dataset.pkr;commit();toast(k.res==='open'?'Result cleared':'Result saved. Practice only, no XP for wins.',()=>{k.res=old;commit()});return}
+ if(b.dataset.pke){pkEdit=k.id;$('pkgame').value=k.game;$('pkside').value=k.side;$('pkodds').value=k.odds;$('pkopp').value=k.opp||'';$('pkbest').value=k.best||'';$('pkest').value=k.est||'';$('pkbook').value=k.book||'';$('pkwhy').value=k.why||'';pkCalc();$('pkformh').textContent='Edit pick';$('pksave').textContent='Save changes';$('pkcancel').hidden=false;$('pkformh').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(b.dataset.pkd){const i=S.picks.indexOf(k);S.picks.splice(i,1);commit();toast('Pick deleted',()=>{S.picks.splice(i,0,k);commit()})}};
+
 function renderBets(){
  const B=S.bets;$('bstart').value=B.start||'';$('blimit').value=B.limit||'';$('bbud').checked=!!B.bud;
  if(!$('bdate').value)$('bdate').value=today();
@@ -2415,7 +2476,7 @@ addEventListener('hashchange',()=>{safe('navigation',route);safe('plan',renderPl
 function renderBlessCard(){const open=S.bless.filter(b=>!b.used&&(!b.until||b.until>=today()));$('blesscard').hidden=!open.length;$('blesscard').innerHTML=`<h3 style="margin-bottom:6px">Blessings to enjoy</h3>${open.map(b=>`<div class="rw" data-bl="${esc(b.id)}"><div class="t">${esc(b.t)}<small style="display:block;color:var(--mute);font-weight:600">For ${esc(b.why)}${b.until?' · enjoy by '+parseD(b.until).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></div><button type="button" class="go">Enjoyed it</button></div>`).join('')}`}
 $('blesscard').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.bless.find(y=>y.id===b.closest('.rw').dataset.bl);if(x){x.used=true;commit();toast('Hope it was great')}};
 function safe(n,f){try{f()}catch(e){showErr(n,e)}}
-function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
+function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
 safe('rollover',()=>rollOver(true));checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
