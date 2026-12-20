@@ -246,6 +246,20 @@ input::-webkit-date-and-time-value{text-align:start}
 .first{background:var(--gold);color:#2e2300;border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0}
 details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item;padding:10px 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a svg{width:22px;height:22px}
+#fbig{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#fbig>div{padding:10px;min-width:0}#fbig b{font-size:28px}#fbig span{display:block;line-height:1.2}#fbig .warn b{color:var(--gold)}#fbig .wide{grid-column:1/-1}
+.fbar{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden;margin:6px 0 2px}.fbar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.fnudge{background:rgba(255,200,80,.10);border:1px solid rgba(255,200,80,.35);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700}.fnudge b{color:var(--gold)}
+.fck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}.fck input[type=checkbox]{width:26px;height:26px;margin:0}.fck label{margin:0;font-weight:700;color:var(--ink);font-size:15px;line-height:1.35;text-transform:none;letter-spacing:0}.fck.on label{color:var(--mute);text-decoration:line-through}.fck small{display:inline-block;font-size:11px;font-weight:800;color:#0a1514;background:var(--gold);border-radius:6px;padding:1px 6px;margin-left:4px;text-decoration:none;vertical-align:1px}.fck .x{min-height:32px;min-width:32px}.fck.tdy{background:rgba(255,90,60,.08);border-radius:8px}
+.fgh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 2px;font-family:Teko;font-size:22px}.fgh span{font-family:inherit;font-size:14px;color:var(--mute);font-family:Nunito,sans-serif;font-weight:700}
+.fstage{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}.fstage button{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:14px}.fstage button[aria-pressed=true]{background:var(--coral);color:#0a1514;border-color:var(--coral)}
+.fprof a{display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none;font-weight:800;padding:10px 0;border-top:1px solid var(--line);min-width:0}.fprof a span{flex:1 1 auto;min-width:0}.fprof a small{display:block;color:var(--mute);font-weight:600;font-size:13px}
+.fdraft{width:100%;min-height:150px;margin-top:6px}
+.ffit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:8px 0;font-size:14px}.ffit b{font-weight:800}.ffit .good{color:var(--ok)}.ffit .ok{color:var(--gold)}.ffit .bad{color:var(--coral)}
+.fverdict{font-family:Teko;font-size:34px;line-height:1}.fverdict.apply{color:var(--ok)}.fverdict.maybe{color:var(--gold)}.fverdict.skip{color:var(--coral)}
+.fwork{border-top:1px solid var(--line);padding:8px 0}.fwork b{display:block}.fwork p{margin:2px 0 6px;color:var(--mute);font-size:14px;font-weight:600}
+#fbig .fbar{padding:0;border:0;border-radius:6px;background:var(--panel2);margin:8px 0 4px}
+#fdaily:not(.edit) .fck>span,#fweekly:not(.edit) .fck>.x{display:none}#fdaily:not(.edit) .fck,#fweekly:not(.edit) .fck{grid-template-columns:auto minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -528,6 +542,75 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:list-item
   </div>
  </section>
 
+ <!-- FREELANCE -->
+ <section class="view" id="v-free">
+  <h2>Freelance</h2>
+  <p class="sub">MacPlusSupport · Full-Stack &amp; AI Integration Developer. Show up every day, track every application, and let the numbers tell you what works.</p>
+  <div id="fnudge" class="fnudge" role="status"></div>
+  <div class="big" id="fbig"></div>
+
+  <div class="card" id="fdaily">
+   <h3 style="margin-bottom:2px">Today’s checklist</h3>
+   <p class="sub" style="margin:0" id="fdsub"></p>
+   <div class="fbar"><i id="fdbar" style="width:0"></i></div>
+   <div id="fdlist"></div>
+   <details id="fdedit" style="margin-top:6px"><summary>Change the daily checklist</summary>
+    <p class="sub" style="margin:0 0 6px">Items marked <b>MIN</b> are your bare-minimum day: do just those (about 10 minutes) and the streak lives. Tap MIN on any item to turn it on or off.</p>
+    <form id="fdform" class="row" style="align-items:end"><div style="flex:0 1 150px"><label for="fdg">Part of the day</label><select id="fdg"><option value="am">Morning</option><option value="hunt">Job hunt</option><option value="vis">Visibility</option></select></div><div style="flex:2 1 200px"><label for="fdt">New item</label><input id="fdt" required placeholder="Check Toptal messages"></div><button type="submit">Add</button></form>
+   </details>
+  </div>
+
+  <div class="card" id="fweekly"><h3 style="margin-bottom:2px">This week</h3><p class="sub" style="margin:0 0 4px" id="fwsub"></p><div id="fwlist"></div>
+   <details id="fwedit" style="margin-top:6px"><summary>Change the weekly checklist</summary>
+    <form id="fwform" class="row" style="align-items:end"><div style="flex:0 1 150px"><label for="fwd">Day</label><select id="fwd"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option><option value="we">Weekend</option><option value="any">Any day</option></select></div><div style="flex:2 1 200px"><label for="fwt">New item</label><input id="fwt" required></div><button type="submit">Add</button></form>
+   </details>
+  </div>
+
+  <div class="card" id="freview" hidden></div>
+
+  <div class="card" id="ffit">
+   <h3 style="margin-bottom:4px">Job-fit checker</h3>
+   <p class="sub" style="margin:0 0 8px">Paste the whole job post (title, description, client info, proposals, posted time). You get Apply, Maybe or Skip, and a proposal draft for the good ones. With Claude it reads the post closely; offline it still scores it with your rules.</p>
+   <textarea id="fjob" style="min-height:120px" placeholder="Paste the job post here"></textarea>
+   <div class="row" style="margin-top:8px"><button class="go" type="button" id="fjobgo">Check fit</button><button type="button" id="fjobclr">Clear</button></div>
+   <div id="fjobout" role="status"></div>
+  </div>
+
+  <div class="card" id="fapps">
+   <h3 style="margin-bottom:4px">Application tracker</h3>
+   <p class="sub" style="margin:0 0 8px">Applied → Viewed → Shortlisted → Interview → Offer → Hired → Done. Never start work until the offer is accepted on the platform. A job that’s quiet for 7 days gets flagged so you can mark it Lost and move on.</p>
+   <div class="row" style="align-items:end;margin-bottom:8px"><div style="flex:0 1 190px"><label for="fconn">Upwork Connects left</label><input id="fconn" type="number" inputmode="numeric" min="0" placeholder="e.g. 80"></div></div>
+   <div class="fstage" id="fstage" role="group" aria-label="Show applications"></div>
+   <div id="falist"></div>
+   <h3 style="margin:16px 0 6px;font-size:22px" id="faformh">Log an application</h3>
+   <form id="faform">
+    <div class="row"><div style="flex:1 1 130px"><label for="fplat">Platform</label><input id="fplat" list="fplats" placeholder="Upwork" required><datalist id="fplats"><option value="Upwork"><option value="Contra"><option value="Fiverr"><option value="Reddit"><option value="Substack"><option value="Email"><option value="Referral"><option value="Google Business"><option value="Direct"></datalist></div><div style="flex:2 1 220px"><label for="ftitle">Job title</label><input id="ftitle" required placeholder="Fix checkout on a Shopify store"></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:2 1 220px"><label for="flink">Link</label><input id="flink" inputmode="url" placeholder="https://…"></div><div style="flex:1 1 140px"><label for="fclient">Client</label><input id="fclient" placeholder="Name or company"></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:1 1 90px"><label for="frating">Client rating</label><input id="frating" type="number" inputmode="decimal" min="0" max="5" step="0.1" placeholder="4.9"></div><div style="flex:1 1 110px"><label for="fspent">Client spent ($)</label><input id="fspent" type="number" inputmode="decimal" min="0" placeholder="12000"></div><div style="flex:0 1 auto"><label for="fver">Payment verified</label><input id="fver" type="checkbox"></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:1 1 130px"><label for="fdate">Date applied</label><input id="fdate" type="date" style="min-width:0;-webkit-appearance:none;appearance:none"></div><div style="flex:1 1 100px"><label for="fprops">Proposals then</label><input id="fprops" type="number" inputmode="numeric" min="0" placeholder="8"></div><div style="flex:1 1 120px"><label for="frate">My rate or price</label><input id="frate" placeholder="$60/hr or $400"></div><div style="flex:1 1 90px"><label for="fcon">Connects spent</label><input id="fcon" type="number" inputmode="numeric" min="0" placeholder="12"></div></div>
+    <div class="row" style="margin-top:8px"><div style="flex:1 1 140px"><label for="fstat">Status</label><select id="fstat"></select></div><div style="flex:1 1 140px"><label for="ffu">Follow up on</label><input id="ffu" type="date" style="min-width:0;-webkit-appearance:none;appearance:none"></div><div style="flex:2 1 200px"><label for="fnext">Next action</label><input id="fnext" placeholder="Wait for reply, send samples…"></div></div>
+    <label for="fnotes" style="margin-top:8px">Notes (and the proposal you sent)</label><textarea id="fnotes" style="min-height:60px"></textarea>
+    <div class="row" style="margin-top:10px"><button class="go" type="submit" id="fasave">Log application</button><button type="button" id="facancel" hidden>Cancel edit</button></div>
+   </form>
+  </div>
+
+  <div class="card"><h3 style="margin-bottom:4px">Open to-dos</h3><div id="ftodo"></div>
+   <form id="ftform" class="row" style="margin-top:8px;align-items:end"><div style="flex:2 1 220px"><label for="ftt">New to-do</label><input id="ftt" required></div><button type="submit">Add</button></form></div>
+
+  <div class="card"><h3 style="margin-bottom:4px">Log a payment</h3><p class="sub" style="margin:0 0 8px">Freelance money you got paid. It goes into Money as Freelance income and counts toward this month’s goal.</p>
+   <form id="fpay" class="row" style="align-items:end"><div style="flex:0 1 120px"><label for="fpamt">Amount</label><input id="fpamt" type="number" inputmode="decimal" min="0" step="0.01" required></div><div style="flex:2 1 180px"><label for="fpnote">From</label><input id="fpnote" placeholder="Client or job"></div><button class="go" type="submit">Add</button></form>
+   <details style="margin-top:6px"><summary>Monthly goal</summary><div class="row"><div style="flex:0 1 140px"><label for="fglo">Goal</label><input id="fglo" type="number" inputmode="numeric" min="0"></div><div style="flex:0 1 140px"><label for="fghi">Stretch goal</label><input id="fghi" type="number" inputmode="numeric" min="0"></div></div></details>
+  </div>
+
+  <div class="card"><h3 style="margin-bottom:4px">Profiles and sign-in pages</h3><p class="sub" style="margin:0 0 4px">No passwords here, ever. Each one links to your profile and to the sign-in page.</p><div class="fprof" id="fprof"></div>
+   <details><summary>Add a profile</summary><form id="fpform" class="row" style="align-items:end"><div style="flex:1 1 120px"><label for="fpn">Name</label><input id="fpn" required></div><div style="flex:2 1 200px"><label for="fpu">Profile link</label><input id="fpu" inputmode="url" required></div><div style="flex:2 1 200px"><label for="fpl">Sign-in link</label><input id="fpl" inputmode="url"></div><div style="flex:2 1 200px"><label for="fpx">Note</label><input id="fpx"></div><button type="submit">Add</button></form></details></div>
+
+  <div class="card"><h3 style="margin-bottom:4px">Pitch kit</h3><p class="sub" style="margin:0 0 4px">Your work to point at in proposals. Copy a line and drop it in.</p><div id="fkit"></div>
+   <details style="margin-top:6px"><summary>Saved proposals</summary><div id="fsnips"></div></details>
+   <details><summary>About me (what Claude uses for fit checks and drafts)</summary><textarea id="fkb" style="min-height:220px;width:100%"></textarea><p class="sub" style="margin:4px 0 0">Saves when you leave the box.</p></details>
+  </div>
+ </section>
+
  <!-- LOCKER -->
  <section class="view" id="v-locker">
   <h2>Locker</h2>
@@ -693,7 +776,7 @@ const TIERCR=10,TIERXP=200,TIERS=30;
 const TIER_REW={3:['head','band'],6:['outfit','storm'],10:['scene','aurora'],15:['title','Unstoppable'],18:['scene','volcano'],20:['head','visor'],25:['outfit','gilded'],28:['title','Legend in Progress'],30:['head','crown']};
 const RANKS=[[1,'Novice'],[5,'Apprentice'],[10,'Journeyman'],[20,'Adept'],[30,'Expert'],[40,'Master'],[50,'Legend']];
 const RCOL=['#9cb8b3','#cd8a4c','#c9d1d6','#ffc928','#6fd3ff','#ff5a3c','#e86bff'];
-const CATS=['Food','Home & bills','Transport','Fun','Sports bets','Health','Learning','Shopping','Saving','Other'];
+const CATS=['Food','Home & bills','Transport','Fun','Sports bets','Health','Learning','Shopping','Saving','Freelance','Other'];
 const KINDS=[['did','Did something','What did you do?','Called Mom, listened more than I talked',''],['food','Ate','What did you eat?','Eggs, toast and coffee','body'],['person','Met someone','Name, where you met, what to remember','Marcus, barber on 5th, has twin daughters, Bulls fan','people'],['remember','Remember this','What do you want to remember?','Car registration renews in March','vision'],['idea','Idea','What’s the idea?','App that turns chores into a game','craft']];
 const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',pick:'Practice pick',read:'Reading'};
 const WISDOM=[
@@ -733,6 +816,232 @@ const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFra
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const svgI=(k,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||ICON.star}</svg>`;
 const SUBJ0=[['Algebra 2','mind'],['Electricity','mind'],['How the brain works','mind'],['How space works','mind'],['Personal finance','money'],['Probability & sports odds','money']];
+
+/* ================= freelance ================= */
+const FWORK=[
+ {id:'lew',n:'Lower Echelon Worldwide',d:'Custom Next.js + TypeScript + Postgres (Neon) store for an NYC streetwear brand, with an owner admin panel, on Cloudflare Workers. Solved Prisma not running on Workers by using Kysely over Neon’s HTTP driver. About 1.2 MB. 5-star review from the owner.',u:'https://www.lowerechelonworldwide.com',k:/store|shop|e-?commerce|next\.?js|postgres|admin|cloudflare|product|checkout|cart|inventory|typescript|react/i},
+ {id:'haven',n:'The Community Haven',d:'Chattanooga nonprofit site rebuilt (homepage, team page, 11 program pages) and moved off a locked-in host with zero downtime. Domain moved to Cloudflare.',u:'https://communityhavenchattanooga.org',k:/nonprofit|non-profit|church|migrat|move|transfer|host|redesign|rebuild|domain|dns|wordpress|squarespace|pages|small business/i},
+ {id:'rich',n:'R.I.C.H. Fest',d:'Festival site with ticketing for 3 events (Eventbrite for free days, Stripe checkout for the paid finale), moved off Wix.',u:'https://richfest.org',k:/event|ticket|stripe|eventbrite|wix|festival|payment|booking|registration/i},
+ {id:'ai',n:'AI intake assistant',d:'A plain-language lead-intake agent that never quotes prices.',u:'https://0jueqzujy43x.run.agentplace.io/',k:/\bai\b|chat ?bot|assistant|agent|intake|openai|claude|gpt|llm|automation/i},
+ {id:'draft',n:'Fantasy football draft board',d:'Value-based draft board in Angular + TypeScript, with a data pipeline on GitHub Actions, free on GitHub Pages.',u:'https://macsupportplus.github.io/fantasy-football-draft-assistant/',k:/angular|dashboard|github actions|pipeline|fantasy|sports app/i},
+ {id:'model',n:'Sports probability model',d:'Elo + Kelly sizing with overconfidence guardrails. Only for data or analytics jobs.',u:'https://bet-edge-app.netlify.app',k:/analytics|statistic|probabilit|model|data scien|forecast/i}];
+const FSKILL=/next\.?js|react|angular|typescript|javascript|html|css|wordpress|stripe|shopify|wix|squarespace|dns|business email|ssl|hosting|netlify|cloudflare|website|web ?site|landing page|web app|\bai\b|chat ?bot|openai|claude|gpt|llm|\bapi\b|integration|automat|script|bug|fix|node|c#|\.net|aws|postgres|migrat|redesign|e-?commerce|checkout/gi;
+const FGAP=/microsoft 365|office 365|ms graph|microsoft graph|outlook add|quickbooks|twilio|whatsapp|\bsms\b|pdf invoice|stripe subscription|webhook|wallet pass|apple wallet|google wallet|shopify app|salesforce|hubspot|laravel|php|django|ruby|rails|ios app|android app|swift|kotlin|flutter|react native|unity|blockchain|solidity|figma design only|seo only/gi;
+const FKB=`Name: Jason McElvain (business name MacPlusSupport). US Eastern time.
+Title: Full-Stack & AI Integration Developer. Software engineer by day (generative AI features in Angular, C#, AWS); freelances on the side. U.S. Navy nuclear veteran (Machinist's Mate, Nuclear, 2013–2019).
+Goal: $2,000–3,000+ a month freelance.
+Availability: 10–15 hours a week: early mornings before 8 AM ET, evenings and weekends.
+Rates: $60/hr standard. $35–45/hr or $100–500 fixed for quick-win jobs while building reviews.
+Services: new or redesigned websites (Next.js, React, Angular, plain HTML; WordPress if wanted); online stores and Stripe checkout; Shopify fixes; moving sites off Wix, Squarespace or locked-in hosts with zero downtime; DNS, business email, SSL, hosting; AI chat assistants and Claude/OpenAI API integrations; small coding jobs with Claude Code (scripts, automations, API integrations, bug fixes).
+Gaps (flag as "gap: skip or stretch"): Microsoft 365 / Graph, PDF invoices, Stripe subscriptions and webhooks, Twilio SMS/WhatsApp, AI answering from a business's own documents, Apple/Google Wallet passes, Shopify apps, QuickBooks.
+Claude Code workflow (only if a post asks): start each task with a deep-dive plan using extended thinking, let Claude split the work into tasks or subagents from what the plan finds, approve the plan, then build from it.
+Rules: never use LinkedIn for freelancing; never name the day-job employer in public; never start work until an offer is accepted on the platform.`;
+const FST=[['applied','Applied'],['viewed','Viewed'],['short','Shortlisted'],['interview','Interview'],['offer','Offer'],['hired','Hired'],['done','Done'],['lost','Lost']];
+const FST_XP={viewed:5,short:10,interview:20,offer:30,hired:100,done:50,lost:5};
+const FLIVE=['applied','viewed','short','interview'];
+const FG={am:'Morning · before 8 AM, about 20 min',hunt:'Job hunt · about 15 min',vis:'Visibility · evening, 10–15 min'};
+const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function freeSeed(){const d=(g,t,min)=>({id:uid(),g,t,min:!!min}),w=(dow,t,rev)=>({id:uid(),dow,t,rev:!!rev});
+ return {goal:{lo:2000,hi:3000},connects:null,dchk:{},wchk:{},apps:[],snips:[],reviews:{},kb:FKB,
+ daily:[d('am','Upwork: check Messages, Offers and Proposals (viewed, shortlisted, interviewing)',1),d('am','Contra: check Messages (General and Requests) and Applied jobs'),d('am','Fiverr: check Inbox, Orders and Briefs. Ignore “I placed an order / work already sent” messages with documents (scams).'),d('am','Email: search for client replies from the last day'),d('am','Reply to every client within a few hours',1),
+  d('hunt','Upwork “Most recent”: find 1–2 jobs posted in the last 1–3 hours, under 15 proposals, verified payment, hiring history, part-time or contract, good fit',1),d('hunt','Contra jobs feed: same filters'),d('hunt','Apply to at most 2 good-fit jobs (run them through the fit checker, quote your rate, lead with their problem + your closest project)'),d('hunt','Follow up on anything due in the tracker'),
+  d('vis','Reddit: 2–3 helpful comments in r/smallbusiness, r/webdev, r/shopify, r/nextjs (no links until you have karma)'),d('vis','Substack: reply to comments, and leave 1–2 thoughtful comments on other writers’ Notes'),d('vis','Log anything you applied to or posted in the tracker')],
+ weekly:[w(1,'Post 1 Substack Note about a project'),w(3,'Repost one case study to Dev.to or Hashnode, linking back to Substack'),w(4,'Refresh one profile: a portfolio item, headline, gig image or your Upwork overview'),w(5,'Warm outreach: message 2 past clients or contacts (check in, ask for a referral or a review)'),w(6,'Reddit r/webdev Showoff Saturday post (once the account has karma)'),w('we','8–12 hours on the MacPlusSupport Office project, then publish what you finished as a case study'),w(0,'Review the week and plan next week',1)],
+ todo:['Contra: ask support for a refund of the $29 Pro charge (cancelled before the trial ended)','Buy a custom domain (e.g. jasonmcelvain.com), point it at Netlify, update links everywhere','Fiverr: add 3 portfolio projects (images in Desktop/jason-portfolio/fiverr-portfolio) and record a 60–90 second intro video','Google Business Profile: record and submit the verification video','Reddit: build karma for about 1–2 weeks, then post your r/forhire ad','Upwork: close the old duplicate account (2021) once the current one is fine, or ask Upwork support to sort it out','Ask Community Haven and R.I.C.H. Fest for a short review through your reviews page','Finish the MacPlusSupport Office weekend project milestones'].map(t=>({id:uid(),t,done:''})),
+ profiles:[['Portfolio','https://jasonmcelvain.netlify.app','https://app.netlify.com/','Home base. Reviews form: /reviews.html. Reddit blocks netlify.app links until the custom domain.'],['Upwork','https://www.upwork.com/freelancers/~013c100cace4baa59f','https://www.upwork.com/ab/account-security/login','Main job source. Watch Connects.'],['Contra','https://contra.com/jasonmcelvain','https://contra.com/sign-in','Commission-free. Project-based profile.'],['Fiverr','https://www.fiverr.com/jason_mcelvain','https://www.fiverr.com/login','Seller “Mac Support PLUS”. 3 gigs live.'],['Substack','https://macsupportplus.substack.com','https://substack.com/sign-in','6 case-study posts. Notes feed for promotion.'],['GitHub','https://github.com/MacSupportPlus','https://github.com/login','Portfolio and fantasy draft assistant repos.'],['Reddit','https://www.reddit.com/user/me','https://www.reddit.com/login','Comment first to build karma, then post.'],['Google Business Profile','https://business.google.com/','https://business.google.com/','Waiting on video verification.'],['AI assistant demo','https://0jueqzujy43x.run.agentplace.io/','','Client-intake agent you built.']].map(([n,url,login,note])=>({id:uid(),n,url,login,note}))}}
+const wkKey=d=>{const x=parseD(d||today()),k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return dstr(x)};
+const fDone=d=>S.free.dchk[d]||[];
+const fMinMet=d=>{const M=S.free.daily.filter(x=>x.min);return M.length>0&&M.every(x=>fDone(d).includes(x.id))};
+function fStreak(){let n=0,d=today();if(!fMinMet(d))d=addD(d,-1);while(fMinMet(d)&&n<3650){n++;d=addD(d,-1)}return n}
+const fHist=a=>Math.max(a.ts||0,...Object.values(a.hist||{}));
+const fQuiet=a=>FLIVE.includes(a.st)&&Date.now()-fHist(a)>7*864e5;
+const fReached=(a,ks)=>ks.some(k=>a.hist?.[k]);
+function fMonth(){const m=today().slice(0,7);return (S.money?.items||[]).filter(i=>i.type==='in'&&i.cat==='Freelance'&&i.date.startsWith(m)).reduce((a,i)=>a+i.amt,0)}
+function fWeekItems(){const t=today(),dow=parseD(t).getDay();return S.free.weekly.map(w=>({...w,tdy:w.dow==='any'||w.dow===dow||(w.dow==='we'&&(dow===6||dow===0)),past:typeof w.dow==='number'&&((w.dow+6)%7)<((dow+6)%7)}))}
+function fCheck(id,on){const t=today(),F=S.free;F.dchk[t]??=[];const L=F.dchk[t],it=F.daily.find(x=>x.id===id);if(!it)return;
+ const minBefore=fMinMet(t);
+ if(on&&!L.includes(id)){L.push(id);const en=award(5,'money','Freelance: '+it.t.split(':')[0].slice(0,60),'free');it.lid=en.id}
+ if(!on&&L.includes(id)){L.splice(L.indexOf(id),1);const en=S.log.find(x=>x.id===it.lid&&dstr(new Date(x.ts))===t);if(en)reverse(en)}
+ for(const [qid,gs,re] of [['f-am',['am','hunt'],/freelance morning/i],['f-pm',['vis'],/freelance evening/i]]){const its=F.daily.filter(x=>gs.includes(x.g));if(its.length&&its.every(x=>L.includes(x.id)))autoDone(qid,re)}
+ if(!minBefore&&fMinMet(t))setTimeout(()=>{toast(`Bare minimum done. Streak: ${fStreak()} day${fStreak()===1?'':'s'} 🔥`);sfx('')},300)}
+function fNudge(){const F=S.free,t=today(),y=addD(t,-1),h=new Date().getHours(),did=fDone(t).length,tot=F.daily.length,s=fStreak();
+ const due=F.apps.filter(a=>a.fu&&a.fu<=t&&!['hired','done','lost'].includes(a.st)).length,quiet=F.apps.filter(fQuiet).length,apps7=F.apps.filter(a=>a.date>=addD(t,-6)).length;
+ const lines=[];
+ if(!fMinMet(y)&&!fMinMet(t)&&(F.dchk[addD(t,-2)]||[]).length)lines.push('<b>Vault:</b> Yesterday slipped. That’s fine. Don’t try to make it up, just do today’s bare minimum (the MIN items, about 10 minutes) and you’re back.');
+ else if(!did&&h<8)lines.push(`<b>Vault:</b> Morning window is open until 8. Start with Upwork messages, it’s two minutes.${s?` Streak at ${s}.`:''}`);
+ else if(!fMinMet(t)&&h>=17)lines.push(`<b>Vault:</b> Evening check: the bare minimum still keeps your ${s?s+'-day ':''}streak alive. Ten minutes.`);
+ else if(fMinMet(t)&&did<tot)lines.push(`<b>Vault:</b> Streak safe for today. ${tot-did} more item${tot-did>1?'s':''} for the full day.`);
+ else if(did>=tot&&tot)lines.push('<b>Vault:</b> Full day done. Clients come from this, day after day.');
+ if(due)lines.push(`${due} follow-up${due>1?'s':''} due today.`);
+ if(quiet)lines.push(`${quiet} application${quiet>1?'s':''} quiet for 7+ days. Mark ${quiet>1?'them':'it'} Lost and keep moving.`);
+ if(F.connects!=null&&F.connects<30)lines.push(`Upwork Connects are low (${F.connects}). Buy more or apply only to the best fits.`);
+ if(!apps7&&F.apps.length)lines.push('No applications in the last 7 days. One good-fit application today changes that.');
+ return lines.join(' ')}
+let fShow='live',fEdit=null,fJob=null;
+function fAppHtml(a){const st=FST.find(s=>s[0]===a.st)||FST[0],i=FST.indexOf(st),nx=i<5?FST[i+1]:i===5?FST[6]:null,t=today(),due=a.fu&&a.fu<=t&&!['hired','done','lost'].includes(a.st);
+ const meta=[a.plat,a.client,a.rating?a.rating+'★':'',a.spent?'$'+Number(a.spent).toLocaleString()+' spent':'',a.ver?'verified':'',a.props!=null&&a.props!==''?a.props+' proposals':'',a.rate,a.con?a.con+' Connects':''].filter(Boolean).map(esc).join(' · ');
+ return `<div class="pk" data-fa="${esc(a.id)}"><div class="pkh"><b>${esc(a.title)}</b><span class="badge${a.st==='hired'||a.st==='done'?' win':a.st==='lost'?' loss':''}">${st[1]}</span></div>
+ <div class="m">${meta}${meta?'\n':''}Applied ${esc(dayWord(a.date))}${a.next?' · next: '+esc(a.next):''}${a.fu&&!['hired','done','lost'].includes(a.st)?` · <span style="${due?'color:var(--gold);font-weight:800':''}">follow up ${esc(dayWord(a.fu))}${a.fu<t?' (late)':''}</span>`:''}${a.link?` · <a href="${esc(/^https?:\/\//i.test(a.link)?a.link:'https://'+a.link)}" target="_blank" rel="noopener" style="color:var(--ink)">open</a>`:''}${fQuiet(a)?'\n<b style="color:var(--gold)">Quiet for 7+ days. Mark it Lost and move on?</b>':''}${a.st==='offer'?'\n<b style="color:var(--gold)">Accept the offer on the platform before you start any work.</b>':''}</div>
+ <div class="acts">${nx?`<button type="button" class="go" data-fst="${nx[0]}">→ ${nx[1]}</button>`:''}${FLIVE.includes(a.st)?`<button type="button" data-fst="interview">Interview</button><button type="button" data-fst="offer">Offer</button>`:''}${!['done','lost'].includes(a.st)?'<button type="button" data-fst="lost">Lost</button>':''}${due||fQuiet(a)?'<button type="button" data-ffu="1">Followed up</button>':''}<button type="button" data-fe="1">✎ Edit</button><button type="button" data-fdel="1">Delete</button></div></div>`}
+function renderFree(){const F=S.free,t=today(),dn=fDone(t),tot=F.daily.length,did=F.daily.filter(x=>dn.includes(x.id)).length;
+ const wk=wkKey(t),apps7=F.apps.filter(a=>a.date>=wk).length,all=F.apps.length,rep=F.apps.filter(a=>fReached(a,['short','interview','offer','hired','done'])).length,iv=F.apps.filter(a=>fReached(a,['interview','offer','hired','done'])).length,act=F.apps.filter(a=>a.st==='hired').length,mo=fMonth(),g=F.goal||{lo:2000,hi:3000};
+ const mt=parseD(t),dim=new Date(mt.getFullYear(),mt.getMonth()+1,0).getDate(),left=dim-mt.getDate()+1;
+ $('fnudge').innerHTML=fNudge();$('fnudge').hidden=!$('fnudge').innerHTML;
+ $('fbig').innerHTML=`<div class="wide"><span>This month · goal ${money(g.lo)}–${money(g.hi)}</span><b>${money(r2(mo))}</b><div class="fbar"><i style="width:${Math.min(100,Math.round(mo/(g.lo||1)*100))}%"></i></div><span>${mo>=g.hi?'Stretch goal hit!':mo>=g.lo?'Goal hit. Go for the stretch.':`${money(r2(g.lo-mo))} to go · ${left} day${left>1?'s':''} left`}</span></div>
+ <div><span>Applications this week</span><b>${apps7}</b></div><div><span>Today’s checklist</span><b>${did}/${tot}</b></div>
+ <div><span>Reply rate</span><b>${all?Math.round(rep/all*100)+'%':'—'}</b></div><div><span>Interview rate</span><b>${all?Math.round(iv/all*100)+'%':'—'}</b></div>
+ <div><span>Active contracts</span><b>${act}</b></div><div class="${F.connects!=null&&F.connects<30?'warn':''}"><span>Upwork Connects</span><b>${F.connects??'—'}${F.connects!=null&&F.connects<30?' ⚠':''}</b></div>
+ <div class="wide"><span>Show-up streak (bare minimum counts)</span><b>${fStreak()} day${fStreak()===1?'':'s'} 🔥</b></div>`;
+ $('fdsub').textContent=fMinMet(t)?(did>=tot?'Full day done. Nice.':'Bare minimum done, streak safe. Keep going if you have time.'):'Do the MIN items to keep your streak. Everything else is bonus XP (5 each).';
+ $('fdbar').style.width=(tot?Math.round(did/tot*100):0)+'%';
+ $('fdlist').innerHTML=Object.entries(FG).map(([k,n])=>{const its=F.daily.filter(x=>x.g===k);if(!its.length)return '';return `<div class="fgh">${n.split(' · ')[0]}<span>${esc(n.split(' · ')[1]||'')} · ${its.filter(x=>dn.includes(x.id)).length}/${its.length}</span></div>`+its.map(x=>`<div class="fck${dn.includes(x.id)?' on':''}" data-fd="${esc(x.id)}"><input type="checkbox" id="fdc-${esc(x.id)}"${dn.includes(x.id)?' checked':''}><label for="fdc-${esc(x.id)}">${esc(x.t)}${x.min?'<small>MIN</small>':''}</label><span style="display:flex;gap:4px"><button type="button" class="x" data-fmin="1" aria-label="Toggle bare minimum" title="Bare minimum" style="font-size:11px;font-weight:800">MIN</button><button type="button" class="x" data-fdx="1" aria-label="Remove">×</button></span></div>`).join('')}).join('');
+ const W=fWeekItems(),wd=F.wchk[wk]||[];
+ $('fwsub').textContent=`Week of ${parseD(wk).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${W.filter(w=>wd.includes(w.id)).length}/${W.length} done · 15 XP each`;
+ $('fwlist').innerHTML=W.map(w=>`<div class="fck${wd.includes(w.id)?' on':''}${w.tdy&&!wd.includes(w.id)?' tdy':''}" data-fw="${esc(w.id)}"><input type="checkbox" id="fwc-${esc(w.id)}"${wd.includes(w.id)?' checked':''}><label for="fwc-${esc(w.id)}"><b style="color:${w.tdy?'var(--coral)':w.past&&!wd.includes(w.id)?'var(--gold)':'var(--mute)'}">${w.dow==='we'?'Weekend':w.dow==='any'?'Any day':DOWN[w.dow]}${w.tdy?' · today':w.past&&!wd.includes(w.id)?' · missed, still doable':''}</b><br>${esc(w.t)}</label><button type="button" class="x" data-fwx="1" aria-label="Remove">×</button></div>`).join('');
+ // weekly review: Sunday (or Saturday onward), or any time it's open
+ const dow=mt.getDay(),R=F.reviews[wk],showRev=dow===0||dow===6||R;
+ $('freview').hidden=!showRev;
+ if(showRev){const wa=F.apps.filter(a=>a.date>=wk),wr=wa.filter(a=>fReached(a,['short','interview','offer','hired','done'])).length,wi=wa.filter(a=>fReached(a,['interview','offer','hired','done'])).length,ww=F.apps.filter(a=>a.hist?.hired>=parseD(wk).getTime()).length,days=[...Array(7)].map((_,i)=>addD(wk,i)).filter(d=>d<=t),shows=days.filter(fMinMet).length;
+  $('freview').innerHTML=`<h3 style="margin-bottom:4px">Sunday review</h3><p class="sub" style="margin:0 0 6px">This week: <b>${wa.length}</b> application${wa.length===1?'':'s'}, <b>${wr}</b> repl${wr===1?'y':'ies'}, <b>${wi}</b> interview${wi===1?'':'s'}, <b>${ww}</b> win${ww===1?'':'s'}. Showed up <b>${shows}</b> of ${days.length} days.</p>
+  <label for="frv1">What worked?</label><textarea id="frv1" style="min-height:50px">${esc(R?.w||'')}</textarea><label for="frv2" style="margin-top:6px">What will you change next week?</label><textarea id="frv2" style="min-height:50px">${esc(R?.c||'')}</textarea>
+  <div class="row" style="margin-top:8px"><button class="go" type="button" id="frvsave">${R?.xp?'Update review':'Save review (+25 XP)'}</button></div>`}
+ $('fconn').value=F.connects??'';
+ const cnt=k=>F.apps.filter(a=>k==='live'?!['done','lost'].includes(a.st):a.st===k).length;
+ $('fstage').innerHTML=[['live','Open'],...FST].map(([k,n])=>`<button type="button" data-fs="${k}" aria-pressed="${fShow===k}">${n} ${cnt(k)}</button>`).join('');
+ const L=F.apps.filter(a=>fShow==='live'?!['done','lost'].includes(a.st):a.st===fShow).sort((a,b)=>(a.fu||'9').localeCompare(b.fu||'9')||b.ts-a.ts);
+ $('falist').innerHTML=L.length?L.slice(0,60).map(fAppHtml).join(''):`<p class="empty">${all?'Nothing here.':'No applications yet. Check a job with the fit checker, then log it here.'}</p>`;
+ if(!$('fstat').options.length){$('fstat').innerHTML=FST.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}
+ if(!fEdit&&!$('fdate').value)$('fdate').value=t;
+ $('ftodo').innerHTML=F.todo.filter(x=>!x.done||x.done===t).map(x=>`<div class="fck${x.done?' on':''}" data-ft="${esc(x.id)}"><input type="checkbox" id="ftc-${esc(x.id)}"${x.done?' checked':''}><label for="ftc-${esc(x.id)}">${esc(x.t)}</label><button type="button" class="x" data-ftx="1" aria-label="Remove">×</button></div>`).join('')+(F.todo.some(x=>x.done&&x.done!==t)?`<p class="sub" style="margin:8px 0 0">${F.todo.filter(x=>x.done&&x.done!==t).length} finished earlier.</p>`:'');
+ $('fglo').value=g.lo;$('fghi').value=g.hi;
+ $('fprof').innerHTML=F.profiles.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener" data-fp="${esc(p.id)}"><span>${esc(p.n)}<small>${esc(p.note||p.url.replace(/^https?:\/\/(www\.)?/i,''))}</small></span>${p.login?`<button type="button" data-fpl="1" style="min-height:36px;padding:0 10px;font-size:13px">Sign in</button>`:''}<button class="x" type="button" data-fpx="1" aria-label="Remove ${esc(p.n)}">×</button></a>`).join('');
+ $('fkit').innerHTML=FWORK.map(w=>`<div class="fwork" data-fk="${w.id}"><b>${esc(w.n)}</b><p>${esc(w.d)}</p><div class="acts" style="margin-top:0"><a href="${esc(w.u)}" target="_blank" rel="noopener" style="color:var(--ink);font-weight:700;align-self:center">open</a><button type="button" data-fkc="1">Copy line</button></div></div>`).join('');
+ $('fsnips').innerHTML=F.snips.length?F.snips.map(s=>`<div class="fwork" data-fsn="${esc(s.id)}"><b>${esc(s.t)}</b><p style="white-space:pre-line">${esc(s.body.slice(0,240))}${s.body.length>240?'…':''}</p><div class="acts" style="margin-top:0"><button type="button" data-fsc="1">Copy</button><button type="button" data-fsx="1">Delete</button></div></div>`).join(''):'<p class="empty">Proposals you save from the fit checker show up here so you can reuse what works.</p>';
+ if(document.activeElement!==$('fkb'))$('fkb').value=F.kb||'';
+}
+const fCopy=v=>navigator.clipboard?.writeText(v).then(()=>toast('Copied'),()=>toast('Couldn’t copy. Press and hold the text to copy.'));
+$('fdlist').onchange=e=>{const r=e.target.closest('[data-fd]');if(!r)return;fCheck(r.dataset.fd,e.target.checked);commit()};
+$('fdlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const F=S.free,it=F.daily.find(x=>x.id===b.closest('[data-fd]').dataset.fd);if(!it)return;
+ if(b.dataset.fmin){it.min=!it.min;commit();toast(it.min?'Part of your bare minimum now':'Not in the bare minimum now');return}
+ if(b.dataset.fdx){const i=F.daily.indexOf(it);F.daily.splice(i,1);commit();toast('Removed',()=>{F.daily.splice(i,0,it);commit()})}};
+$('fdform').onsubmit=e=>{e.preventDefault();const t=$('fdt').value.trim();if(!t)return;S.free.daily.push({id:uid(),g:$('fdg').value,t,min:false});$('fdt').value='';commit();toast('Added to the daily checklist')};
+$('fwlist').onchange=e=>{const r=e.target.closest('[data-fw]');if(!r)return;const F=S.free,wk=wkKey(),it=F.weekly.find(x=>x.id===r.dataset.fw);F.wchk[wk]??=[];const L=F.wchk[wk];
+ if(e.target.checked&&!L.includes(it.id)){L.push(it.id);it.lid=award(15,'money','Freelance weekly: '+it.t.slice(0,70),'free').id;if(it.rev){$('freview').hidden=false}}
+ else if(!e.target.checked&&L.includes(it.id)){L.splice(L.indexOf(it.id),1);const en=S.log.find(x=>x.id===it.lid);if(en)reverse(en)}commit()};
+$('fwlist').onclick=e=>{const b=e.target.closest('[data-fwx]');if(!b)return;const F=S.free,i=F.weekly.findIndex(x=>x.id===b.closest('[data-fw]').dataset.fw);if(i<0)return;const it=F.weekly.splice(i,1)[0];commit();toast('Removed',()=>{F.weekly.splice(i,0,it);commit()})};
+$('fwform').onsubmit=e=>{e.preventDefault();const t=$('fwt').value.trim();if(!t)return;const v=$('fwd').value;S.free.weekly.push({id:uid(),dow:/^\d$/.test(v)?+v:v,t});$('fwt').value='';commit();toast('Added to the weekly checklist')};
+$('freview').onclick=e=>{if(e.target.id!=='frvsave')return;const F=S.free,wk=wkKey(),R=F.reviews[wk]??={};R.w=$('frv1').value.trim();R.c=$('frv2').value.trim();if(!R.w&&!R.c){toast('Write a line about the week first');return}
+ if(!R.xp){R.xp=1;award(25,'money','Freelance weekly review','free');const it=F.weekly.find(x=>x.rev);if(it){F.wchk[wk]??=[];if(!F.wchk[wk].includes(it.id))F.wchk[wk].push(it.id)}}commit();toast('Review saved. Next week starts with what you learned.')};
+$('fconn').onchange=()=>{const v=$('fconn').value.trim();S.free.connects=v===''?null:Math.max(0,parseInt(v)||0);commit();if(S.free.connects!=null&&S.free.connects<30)toast('Connects under 30. Save them for the best fits.')};
+$('fstage').onclick=e=>{const b=e.target.closest('[data-fs]');if(b){fShow=b.dataset.fs;renderFree()}};
+function fSetSt(a,st){const old=a.st,oh={...(a.hist||{})};a.st=st;a.hist??={};const fresh=!a.hist[st];a.hist[st]??=Date.now();
+ if(fresh&&FST_XP[st]){const en=award(FST_XP[st],'money',`${st==='lost'?'Took the shot':FST.find(s=>s[0]===st)[1]}: ${a.title}`,'free');if(st==='hired')en.boss=true}
+ if(['hired','done','lost'].includes(st))a.fu='';else if(FLIVE.includes(st)||st==='offer')a.fu=addD(today(),st==='offer'?1:3);
+ commit();
+ if(st==='hired'){sfx('big');loot();toast(`Hired: ${a.title}! 🎉 Start once the contract is active on ${a.plat||'the platform'}.`)}
+ else if(st==='done')toast('Job done. Log the payment below and ask for a review.',null,['Ask for review',()=>{S.free.todo.push({id:uid(),t:`Ask ${a.client||'the client'} for a review (${a.title})`,done:''});commit()}]);
+ else toast(st==='lost'?'Marked Lost. Every no is a rep.':'Moved to '+FST.find(s=>s[0]===st)[1],()=>{a.st=old;a.hist=oh;commit()})}
+function fFormReset(){fEdit=null;$('faform').reset();$('fdate').value=today();$('fstat').value='applied';$('faformh').textContent='Log an application';$('fasave').textContent='Log application';$('facancel').hidden=true}
+$('faform').onsubmit=e=>{e.preventDefault();const F=S.free,isNew=!fEdit,a=isNew?{id:uid(),ts:Date.now(),hist:{},st:'applied'}:F.apps.find(x=>x.id===fEdit);if(!a)return;
+ const num=id=>{const v=$(id).value.trim();return v===''?'':+v};const oldCon=+a.con||0;
+ Object.assign(a,{plat:$('fplat').value.trim(),title:$('ftitle').value.trim(),link:$('flink').value.trim(),client:$('fclient').value.trim(),rating:num('frating'),spent:num('fspent'),ver:$('fver').checked,date:$('fdate').value||today(),props:num('fprops'),rate:$('frate').value.trim(),con:num('fcon'),next:$('fnext').value.trim(),notes:$('fnotes').value.trim()});
+ const fu=$('ffu').value;if(isNew){a.hist.applied=Date.now();F.apps.push(a);const n=S.log.filter(x=>x.kind==='free'&&/^Applied:/.test(x.text)&&dstr(new Date(x.ts))===today()).length;award(n<3?15:0,'money','Applied: '+a.title,'free');a.fu=fu||addD(a.date,3)}else a.fu=fu;
+ if(/upwork/i.test(a.plat)&&F.connects!=null&&(+a.con||0)!==oldCon){F.connects=Math.max(0,F.connects-((+a.con||0)-oldCon))}
+ const st=$('fstat').value;if(st!==a.st){fFormReset();fSetSt(a,st)}else{fFormReset();commit()}
+ const hunt=F.daily.find(x=>x.g==='vis'&&/log anything/i.test(x.t));if(isNew&&hunt&&!fDone(today()).includes(hunt.id)){fCheck(hunt.id,true);commit()}
+ toast(isNew?`Logged. Follow-up set for ${dayWord(a.fu)}.${F.connects!=null&&F.connects<30?` Connects left: ${F.connects}.`:''}`:'Application updated')};
+$('facancel').onclick=fFormReset;
+$('falist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const F=S.free,a=F.apps.find(x=>x.id===b.closest('[data-fa]').dataset.fa);if(!a)return;
+ if(b.dataset.fst){fSetSt(a,b.dataset.fst);return}
+ if(b.dataset.ffu){a.hist.fu=Date.now();a.fus=(a.fus||0)+1;a.fu=addD(today(),4);const it=F.daily.find(x=>/follow up/i.test(x.t));if(it&&!fDone(today()).includes(it.id))fCheck(it.id,true);commit();toast(`Follow-up logged. Next check ${dayWord(a.fu)}. If it’s still quiet after that, mark it Lost.`);return}
+ if(b.dataset.fe){fEdit=a.id;for(const [id,k] of [['fplat','plat'],['ftitle','title'],['flink','link'],['fclient','client'],['frating','rating'],['fspent','spent'],['fdate','date'],['fprops','props'],['frate','rate'],['fcon','con'],['fstat','st'],['ffu','fu'],['fnext','next'],['fnotes','notes']])$(id).value=a[k]??'';$('fver').checked=!!a.ver;$('faformh').textContent='Edit application';$('fasave').textContent='Save changes';$('facancel').hidden=false;$('faformh').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(b.dataset.fdel){const i=F.apps.indexOf(a);F.apps.splice(i,1);commit();toast('Deleted',()=>{F.apps.splice(i,0,a);commit()})}};
+$('ftodo').onchange=e=>{const r=e.target.closest('[data-ft]');if(!r)return;const x=S.free.todo.find(y=>y.id===r.dataset.ft);if(!x)return;if(e.target.checked){x.done=today();x.lid=award(15,'money','Freelance to-do: '+x.t.slice(0,70),'free').id}else{x.done='';const en=S.log.find(y=>y.id===x.lid);if(en)reverse(en)}commit()};
+$('ftodo').onclick=e=>{const b=e.target.closest('[data-ftx]');if(!b)return;const A=S.free.todo,i=A.findIndex(y=>y.id===b.closest('[data-ft]').dataset.ft);if(i<0)return;const x=A.splice(i,1)[0];commit();toast('Removed',()=>{A.splice(i,0,x);commit()})};
+$('ftform').onsubmit=e=>{e.preventDefault();const t=$('ftt').value.trim();if(!t)return;S.free.todo.push({id:uid(),t,done:''});$('ftt').value='';commit()};
+$('fpay').onsubmit=e=>{e.preventDefault();const amt=parseFloat($('fpamt').value);if(!(amt>0))return;const note=$('fpnote').value.trim();S.money.items.push({id:uid(),ts:Date.now(),type:'in',amt,cat:'Freelance',note:'Freelance'+(note?': '+note:''),date:today()});award(20,'money',`Got paid ${money(amt)}${note?' · '+note:''}`,'free');$('fpay').reset();sfx('big');commit();toast(`${money(amt)} logged. ${money(r2(fMonth()))} this month.`)};
+$('fglo').onchange=$('fghi').onchange=()=>{const lo=parseFloat($('fglo').value),hi=parseFloat($('fghi').value);S.free.goal={lo:lo>0?lo:2000,hi:hi>0?hi:Math.max(lo||0,3000)};commit()};
+$('fprof').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const A=S.free.profiles,p=A.find(x=>x.id===b.closest('[data-fp]').dataset.fp);if(!p)return;
+ if(b.dataset.fpl){window.open(p.login,'_blank','noopener');return}
+ if(b.dataset.fpx){const i=A.indexOf(p);A.splice(i,1);commit();toast('Removed',()=>{A.splice(i,0,p);commit()})}};
+$('fpform').onsubmit=e=>{e.preventDefault();const fix=u=>u&&!/^https?:\/\//i.test(u)?'https://'+u:u;S.free.profiles.push({id:uid(),n:$('fpn').value.trim(),url:fix($('fpu').value.trim()),login:fix($('fpl').value.trim()),note:$('fpx').value.trim()});$('fpform').reset();commit()};
+$('fkit').onclick=e=>{const b=e.target.closest('[data-fkc]');if(!b)return;const w=FWORK.find(x=>x.id===b.closest('[data-fk]').dataset.fk);if(w)fCopy(`${w.n}: ${w.d.replace(/ Only for data or analytics jobs\./,'')} ${w.u}`)};
+$('fsnips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const A=S.free.snips,s=A.find(x=>x.id===b.closest('[data-fsn]').dataset.fsn);if(!s)return;if(b.dataset.fsc)fCopy(s.body);if(b.dataset.fsx){const i=A.indexOf(s);A.splice(i,1);commit();toast('Deleted',()=>{A.splice(i,0,s);commit()})}};
+$('fkb').onchange=()=>{S.free.kb=$('fkb').value;commit();toast('Saved')};
+/* job-fit checker */
+function fitOffline(text){const T=String(text),low=T.toLowerCase(),r={};
+ const sk=[...new Set((T.match(FSKILL)||[]).map(x=>x.toLowerCase()))],gp=[...new Set((T.match(FGAP)||[]).map(x=>x.toLowerCase()))];
+ r.skills=sk.length>=3?['good',`Matches: ${sk.slice(0,6).join(', ')}`]:sk.length?['ok',`Some match: ${sk.join(', ')}`]:['bad','No clear match to your services'];
+ r.gaps=gp.length?['bad',`gap: skip or stretch (${gp.slice(0,4).join(', ')})`]:['good','No gaps spotted'];
+ r.hours=/more than 30 hrs|30\+ hrs|full[- ]?time|40 ?(hrs|hours)|9 ?- ?5|business hours/i.test(T)?['bad','Looks full-time or business hours. You have 10–15 hrs a week, mornings, evenings, weekends.']:/less than 30 hrs|part[- ]?time|fixed[- ]price|one[- ]time|small project|quick/i.test(T)?['good','Part-time or a fixed project']:['ok','Hours not clear. Ask before applying.'];
+ const ver=/payment (method )?verified/i.test(T)&&!/payment (method )?(not|un)verified/i.test(T),unv=/payment (method )?(not|un)verified|unverified/i.test(T);
+ const sp=(T.match(/\$\s?([\d.,]+)\s*([kKmM])?\+?\s*(total )?spent/)||[]),spent=sp[1]?parseFloat(sp[1].replace(/,/g,''))*(/k/i.test(sp[2]||'')?1e3:/m/i.test(sp[2]||'')?1e6:1):null;
+ const rt=(T.match(/(?:rating|rated)\D{0,6}([1-5](?:\.\d+)?)|([1-5]\.\d{1,2})\s*(?:of 5|stars?|\/ ?5)/i)||[]),rating=parseFloat(rt[1]||rt[2])||null;
+ const hr=(T.match(/(\d+)%\s*hire rate/i)||[])[1];
+ const cq=[];if(ver)cq.push('payment verified');if(unv)cq.push('payment NOT verified');if(spent!=null)cq.push('$'+spent.toLocaleString()+' spent');if(rating)cq.push(rating+'★');if(hr)cq.push(hr+'% hire rate');
+ r.client=unv?['bad',cq.join(', ')]:ver&&(spent>0||rating>=4.5)?['good',cq.join(', ')]:['ok',cq.length?cq.join(', '):'Client info not in the paste'];
+ let props=null;const pm=T.match(/proposals?:?\s*(less than|fewer than)?\s*(\d+)\s*(to|-)?\s*(\d+)?\+?/i)||T.match(/(\d+)\s*(to|-)\s*(\d+)\s*proposals/i);
+ if(pm){if(/proposals/i.test(pm[0])&&pm[2]&&!pm[4])props=+pm[2]-(pm[1]?1:0);else props=+(pm[4]||pm[3]||pm[2]||pm[1])}
+ const pa=T.match(/posted\s*(\d+)\s*(minute|min|hour|hr|day)s?\s*ago/i),mins=pa?+pa[1]*(/day/i.test(pa[2])?1440:/h/i.test(pa[2])?60:1):null;
+ r.competition=props!=null&&props>20?['bad',`${props}+ proposals already`]:props!=null&&props<15?['good',`${props} proposals${mins!=null?`, posted ${pa[1]} ${pa[2]}${+pa[1]>1?'s':''} ago`:''}`]:['ok',`${props!=null?props+' proposals':'Proposal count unknown'}${mins!=null?`, posted ${pa[1]} ${pa[2]}${+pa[1]>1?'s':''} ago`:''}`];
+ if(mins!=null&&mins>4320&&r.competition[0]==='good')r.competition=['ok',r.competition[1]+' (older post)'];
+ const hm=T.match(/\$\s?(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*\$\s?(\d+(?:\.\d+)?)\s*(?:\/\s*hr|per hour|hourly|\/hour)?/i),fm=/fixed[- ]?price|budget/i.test(T)?T.match(/(?:budget|fixed[- ]?price)\D{0,20}\$\s?([\d,]+)/i)||T.match(/\$\s?([\d,]+)\s*(?:fixed|budget)/i):null;
+ if(hm&&+hm[2]<200){const hi=+hm[2];r.pay=hi>=60?['good',`$${hm[1]}–$${hm[2]}/hr fits your $60 rate`]:hi>=35?['ok',`$${hm[1]}–$${hm[2]}/hr: quick-win range (you take $35–45 while building reviews)`]:['bad',`Tops out at $${hm[2]}/hr, under your $35 floor`]}
+ else if(fm){const b=parseFloat(fm[1].replace(/,/g,''));r.pay=b>=500?['good',`$${b} fixed`]:b>=100?['ok',`$${b} fixed: quick-win range`]:['bad',`$${b} fixed is too low`]}
+ else r.pay=['ok','Pay not stated'];
+ const bad=Object.values(r).filter(x=>x[0]==='bad').length,good=Object.values(r).filter(x=>x[0]==='good').length;
+ const hard=r.client[0]==='bad'||r.hours[0]==='bad'||r.pay[0]==='bad'||(r.skills[0]==='bad'&&r.gaps[0]==='bad')||(props!=null&&props>=50);
+ const verdict=hard||bad>=2?'Skip':r.skills[0]==='good'&&!bad?'Apply':'Maybe';
+ const why=verdict==='Skip'?Object.values(r).filter(x=>x[0]==='bad').map(x=>x[1])[0]||'Too many red flags':verdict==='Apply'?'Good skills match with no red flags. Move fast.':`${bad?Object.values(r).find(x=>x[0]==='bad')[1]+'. ':''}Check the unclear parts before spending Connects.`;
+ const best=FWORK.filter(w=>w.id!=='model'||/analytic|data|model|statistic/i.test(T)).map(w=>({w,n:(T.match(new RegExp(w.k.source,'gi'))||[]).length})).sort((a,b)=>b.n-a.n)[0].w;
+ const first=T.trim().split('\n').find(l=>l.trim().length>8)||'your project';
+ const kw=(T.match(/(?:start|begin) (?:your|the) (?:proposal|message|cover letter|reply) with (?:the (?:word|phrase) )?["“']?([^"”'.\n]{2,40})/i)||[])[1];
+ const proposal=`${kw?kw.trim()+'\n\n':''}Hi there,
+
+I read your post about “${first.trim().replace(/[.!]+$/,'').slice(0,100)}”. [Say their problem back in one sentence.]
+
+The closest thing I’ve built: ${best.n} (${best.u}). ${best.d.replace(/ Only for data or analytics jobs\./,'').split('. ')[0]}.
+
+How I’d handle yours:
+1. [First step]
+2. [Build or fix]
+3. [Test with you and hand off]
+
+My rate is $60/hr (or a fixed price once I see the scope). I work early mornings, evenings and weekends, about 10–15 hours a week, and reply within a few hours.
+
+[One specific question about their project]?
+
+Jason`;
+ return {verdict,why,rows:r,proposal:verdict==='Skip'?'':proposal,fields:{title:first.trim().slice(0,90),props,ver,spent,rating},offline:true}}
+async function fitCheck(){const text=$('fjob').value.trim();if(text.length<40){toast('Paste the whole job post first');return}
+ const out=$('fjobout');out.innerHTML='<p class="sub">Checking…</p>';
+ const sm=navigator.onLine?await getSample():null;let res=null;
+ if(sm){try{const r=await sm.json(`You screen freelance job posts for this freelancer and write proposals in his voice.
+ABOUT HIM:
+${S.free.kb||FKB}
+HIS WORK (point to exactly one, the closest, with its link):
+${FWORK.map(w=>`- ${w.n}: ${w.d} ${w.u}`).join('\n')}
+JOB POST:
+"""${text.slice(0,6000)}"""
+Score each: skills (match vs his work), gaps (anything in his gap list or tools he hasn't used: flag "gap: skip or stretch"), hours (vs 10–15 hrs/week, mornings/evenings/weekends ET), client (verified payment, money spent, rating, hire rate), competition (proposals so far, how long since posted: best is under 15 proposals and posted in the last 1–3 hours), pay (vs $60/hr standard; $35–45/hr or $100–500 fixed OK for quick wins). Each gets "good", "ok" or "bad" and a short note.
+Verdict: "Apply", "Maybe" or "Skip" with one line why.
+If Apply or Maybe, write a proposal: friendly, direct, no fluff, under 170 words. Open with their problem, point to his one closest project with its link, give a short 2–4 step plan, his rate and availability, end with one specific question. Follow any special instructions in the post (like starting with a keyword). Never mention LinkedIn or his day-job employer. Don't invent clients or results. Use American English, no em dashes.
+Also pull out: title, platform if obvious, client name if shown, client rating (number), client spent (number of dollars), payment verified (true/false), proposals (number), suggested rate or price.
+Return JSON only: {"verdict":"Apply|Maybe|Skip","why":"","rows":{"skills":["good|ok|bad","note"],"gaps":[..],"hours":[..],"client":[..],"competition":[..],"pay":[..]},"proposal":"","fields":{"title":"","platform":"","client":"","rating":null,"spent":null,"ver":null,"props":null,"rate":""}}`,{modelTier:'default'});
+  if(r&&r.verdict)res=r}catch(err){}}
+ if(!res)res=fitOffline(text);
+ fJob={...res,text};const n=S.log.filter(x=>x.kind==='free'&&/^Fit check/.test(x.text)&&dstr(new Date(x.ts))===today()).length;award(n<3?5:0,'money','Fit check: '+String(res.fields?.title||'job').slice(0,60),'free');commit();showFit()}
+function showFit(){const r=fJob,out=$('fjobout');if(!r){out.innerHTML='';return}const v=String(r.verdict||'Maybe'),names={skills:'Skills',gaps:'Gaps',hours:'Hours',client:'Client',competition:'Competition',pay:'Pay'};
+ out.innerHTML=`<div style="margin-top:12px"><div class="fverdict ${v.toLowerCase()}">${esc(v)}</div><p style="margin:2px 0 6px;font-weight:700">${esc(r.why||'')}</p>
+ <div class="ffit">${Object.entries(names).map(([k,n])=>{const x=r.rows?.[k]||['ok',''];return `<b class="${esc(x[0])}">${x[0]==='good'?'✓':x[0]==='bad'?'✗':'~'} ${n}</b><span>${esc(x[1]||'')}</span>`}).join('')}</div>
+ ${r.offline?'<p class="sub" style="margin:0 0 6px">Scored offline with your rules. With Claude on, you get a closer read and a full proposal.</p>':''}
+ ${r.proposal?`<label for="fprop">Proposal draft</label><textarea id="fprop" class="fdraft">${esc(r.proposal)}</textarea><div class="acts"><button type="button" class="go" id="fpcopy">Copy proposal</button><button type="button" id="fptrack">Log as applied</button><button type="button" id="fpsave">Save to proposals</button></div>`:`<div class="acts"><button type="button" id="fptrack">Log it anyway</button></div>`}</div>`}
+$('fjobgo').onclick=fitCheck;
+$('fdedit').ontoggle=()=>$('fdaily').classList.toggle('edit',$('fdedit').open);$('fwedit').ontoggle=()=>$('fweekly').classList.toggle('edit',$('fwedit').open);$('fjobclr').onclick=()=>{$('fjob').value='';fJob=null;showFit()};
+$('fjobout').onclick=e=>{const id=e.target.id;if(!fJob)return;const prop=$('fprop')?.value||fJob.proposal||'';
+ if(id==='fpcopy')fCopy(prop);
+ if(id==='fpsave'){S.free.snips.unshift({id:uid(),t:String(fJob.fields?.title||'Proposal').slice(0,80),body:prop,ts:Date.now()});commit();toast('Saved to Pitch kit › Saved proposals')}
+ if(id==='fptrack'){const f=fJob.fields||{};fFormReset();$('fplat').value=f.platform||(/upwork/i.test(fJob.text)?'Upwork':/contra/i.test(fJob.text)?'Contra':/fiverr/i.test(fJob.text)?'Fiverr':'Upwork');$('ftitle').value=f.title||'';$('fclient').value=f.client||'';$('frating').value=f.rating??'';$('fspent').value=f.spent??'';$('fver').checked=!!f.ver;$('fprops').value=f.props??'';$('frate').value=f.rate||'$60/hr';$('fnotes').value=`Fit: ${fJob.verdict}. ${fJob.why||''}${prop?'\n\nProposal sent:\n'+prop:''}`;const lk=(fJob.text.match(/https?:\/\/\S+/)||[])[0];if(lk)$('flink').value=lk;$('faformh').scrollIntoView({behavior:'smooth',block:'start'});toast('Check the details, add Connects spent, then Log application')}};
 
 function starter(){
  return {v:2,name:'Mac the Scientist',xp:0,credits:0,areas:{},updated:0,starter:true,streak:{last:'',n:0},shields:1,
@@ -777,6 +1086,7 @@ function migrate(s){
  if(!s.board){const st=['Check every dependency and library for Angular 21 support','Upgrade v12 to v13 to v14 with ng update, one major at a time','Upgrade to v15 and v16 (Angular Material MDC changes if used)','Upgrade to v17 and v18 (new build system, optional control flow)','Upgrade to v19 (mark NgModule components standalone: false)','Upgrade to v20 and v21 (check zone.js and test runner changes)','Bump TypeScript, RxJS and Node, fix build errors and deprecations','Run the full test suite and fix failures','Smoke test in QA and hand off to testing'];
   s.board=[{id:'b1',t:'Migrate fpcompanyprofile from Angular v12 to v21',ref:'3242543',pts:3,col:'prog',boss:true,due:'2026-12-30',steps:st.map(t=>({id:uid(),t,done:false}))},
    {id:'b2',t:'Highlight starts or stops at an abbreviation',ref:'3269664',pts:2,col:'done',steps:[]},{id:'b3',t:'Boilerplate, datelines or lead-in lines highlighted',ref:'3269670',pts:2,col:'done',steps:[]},{id:'b4',t:'Table cells highlight the wrong thing',ref:'3269672',pts:2,col:'done',steps:[]}]}
+ if(!s.free){s.free=freeSeed();for(const q of [{id:'f-am',t:'Freelance morning: inboxes + job hunt',area:'money',xp:20,min:35,rep:'daily',done:'',at:'07:00'},{id:'f-pm',t:'Freelance evening: visibility',area:'money',xp:15,min:15,rep:'daily',done:'',at:'19:30'}])if(!s.quests.some(x=>x.id===q.id))s.quests.push(q)}
  s.v=2;return s;
 }
 let S;
@@ -2461,10 +2771,11 @@ function glance(){const g=[],t=today(),nm=nowMin();
  try{const due=dueQs().length;if(due)g.push(['learn',`${due} reading question${due>1?'s':''} due`])}catch(e){}
  try{const pend=(S.bets?.items||[]).filter(b=>b.res==='pending').length,rev=(S.bets?.items||[]).filter(b=>b.res!=='pending'&&!b.review).length;if(pend)g.push(['money',`${pend} bet${pend>1?'s':''} waiting on a result`]);if(rev)g.push(['money',`${rev} settled bet${rev>1?'s':''} to review (+10 XP each)`])}catch(e){}
  try{const m=t.slice(0,7),out=S.money.items.filter(i=>i.date.startsWith(m)&&i.type==='out'&&i.cat!=='Saving').reduce((a,i)=>a+i.amt,0),left=S.money.budget-out;if(S.money.budget)g.push(['money',left>=0?`${money(r2(left))} left in this month’s budget`:`${money(r2(-left))} over this month’s budget`])}catch(e){}
+ try{const F=S.free;if(F){const tot=F.daily.length,did=fDone(t).length;if(!fMinMet(t))g.push(['free',`Freelance: bare minimum not done yet (streak ${fStreak()})`]);else if(did<tot)g.push(['free',`Freelance checklist ${did}/${tot}`]);const f=F.apps.filter(a=>a.fu&&a.fu<=t&&!['hired','done','lost'].includes(a.st)).length,qu=F.apps.filter(fQuiet).length;if(f)g.push(['free',`${f} freelance follow-up${f>1?'s':''} due`]);if(qu)g.push(['free',`${qu} application${qu>1?'s':''} quiet 7+ days`]);if(F.connects!=null&&F.connects<30)g.push(['free',`Upwork Connects low: ${F.connects}`]);const w=fWeekItems().find(x=>x.tdy&&!(F.wchk[wkKey()]||[]).includes(x.id));if(w)g.push(['free','This week: '+w.t.slice(0,60)])}}catch(e){}
  return g.length?`<div class="glance">${g.map(([k,x])=>`<a href="#${k}">${esc(x)}</a>`).join('')}</div>`:''}
 
 /* nav */
-const TABS=[['home','Home','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['plan','Plan','<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/>'],['learn','Learn',ICON.learner],['team','Mentors',ICON.star],['log','Log','<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>'],['money','Money',ICON.money],['locker','Locker','<path d="M6 3h12v18H6zM12 3v18M9 11v2M15 11v2"/>']];
+const TABS=[['home','Home','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['plan','Plan','<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/>'],['learn','Learn',ICON.learner],['team','Mentors',ICON.star],['log','Log','<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>'],['money','Money',ICON.money],['free','Gigs','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18M11 13v2h2v-2"/>'],['locker','Locker','<path d="M6 3h12v18H6zM12 3v18M9 11v2M15 11v2"/>']];
 $('nav').innerHTML=TABS.map(([k,n,p])=>`<a href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${n}</a>`).join('');
 function route(){
  const h=location.hash.slice(1),k=TABS.some(t=>t[0]===h)?h:'home';
@@ -2476,7 +2787,7 @@ addEventListener('hashchange',()=>{safe('navigation',route);safe('plan',renderPl
 function renderBlessCard(){const open=S.bless.filter(b=>!b.used&&(!b.until||b.until>=today()));$('blesscard').hidden=!open.length;$('blesscard').innerHTML=`<h3 style="margin-bottom:6px">Blessings to enjoy</h3>${open.map(b=>`<div class="rw" data-bl="${esc(b.id)}"><div class="t">${esc(b.t)}<small style="display:block;color:var(--mute);font-weight:600">For ${esc(b.why)}${b.until?' · enjoy by '+parseD(b.until).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></div><button type="button" class="go">Enjoyed it</button></div>`).join('')}`}
 $('blesscard').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.bless.find(y=>y.id===b.closest('.rw').dataset.bl);if(x){x.used=true;commit();toast('Hope it was great')}};
 function safe(n,f){try{f()}catch(e){showErr(n,e)}}
-function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
+function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['free',renderFree],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
 safe('rollover',()=>rollOver(true));checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
