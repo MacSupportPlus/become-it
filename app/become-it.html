@@ -505,6 +505,9 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
    <div class="big" id="bbig"></div>
    <div id="bchartbox" style="position:relative;margin:4px 0 8px"></div>
    <p class="sub" id="bwarn" style="margin:0 0 8px"></p>
+   <div class="row" style="margin:10px 0 0;align-items:center"><input id="resfile" type="file" accept="image/*" hidden><button type="button" id="resbtn">📷 Result from a screenshot</button><button type="button" id="csvbtn">⬇ Bet log CSV</button></div>
+   <div class="row" style="margin:6px 0 0;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="csvauto" style="width:24px;height:24px;flex:0 0 auto;margin:0"><label for="csvauto" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px">Save a fresh CSV every time a result comes in</label></div>
+   <p class="sub" id="csvmsg" role="status" style="margin:4px 0 0"></p>
    <div class="row" style="margin:14px 0 6px"><div style="flex:0 1 200px"><label for="bshow">Show</label><select id="bshow"><option value="">All bets</option><option value="pending">Waiting on result</option><option value="win">Wins</option><option value="loss">Losses</option><option value="push">Pushes</option></select></div></div>
    <div id="blist"></div>
    <h3 style="margin:18px 0 8px;font-size:24px" id="bformh">Log a new bet</h3>
@@ -676,6 +679,20 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
  <div class="row"><div style="flex:1 1 160px"><label for="wwho">Waiting on</label><input id="wwho" placeholder="Sam, the vendor, IT…"></div><div style="flex:2 1 200px"><label for="wnote">For what (optional)</label><input id="wnote" placeholder="Sign-off on the design"></div></div>
  <div class="row" style="margin-top:8px"><div style="flex:1 1 150px"><label for="wfu">Follow up</label><select id="wfu"><option value="none">No follow-up</option><option value="t0">Later today</option><option value="t1">Tomorrow</option><option value="t2">In 2 days</option><option value="pick">Pick a day…</option></select></div><div id="wfudb" hidden style="flex:1 1 150px"><label for="wfuday">Day</label><input id="wfuday" type="date"></div><div style="flex:0 1 140px" id="wfuatb"><label for="wfuat">At</label><input id="wfuat" type="time"></div></div>
  <div class="row" style="margin-top:12px"><button class="go" type="button" id="wsave">Save</button><button type="button" id="wend" hidden>Not waiting anymore</button><button type="button" id="wx">Cancel</button></div>
+</div></div>
+<div class="modal" id="resmod" role="dialog" aria-modal="true" aria-labelledby="resh"><div>
+ <p class="hud" style="font-size:20px;color:var(--gold);margin:0">RESULT FROM A SCREENSHOT</p>
+ <h2 id="resh" style="font-size:24px">Reading your screenshot…</h2>
+ <p class="sub" id="resmsg" role="status" style="margin:6px 0 10px;white-space:pre-line"></p>
+ <div id="resform" hidden>
+  <label for="resitem">Which bet</label><select id="resitem"></select>
+  <div class="row" style="margin-top:8px"><div style="flex:1 1 130px"><label for="resres">Result</label><select id="resres"><option value="won">Won</option><option value="lost">Lost</option><option value="push">Push or void</option><option value="open">Still open</option></select></div>
+   <div style="flex:1 1 110px" id="resstakeb"><label for="resstake">Stake ($)</label><input id="resstake" type="number" inputmode="decimal" min="0" step="0.01"></div>
+   <div style="flex:1 1 130px" id="respayb"><label for="respay">Total payout ($)</label><input id="respay" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
+  <div id="reslegs" style="margin-top:8px"></div>
+  <p class="sub" id="resinfo" style="margin:8px 0 0"></p>
+ </div>
+ <div class="row" style="margin-top:12px"><button class="go" type="button" id="resok" hidden>Update it</button><button type="button" id="resx">Cancel</button></div>
 </div></div>
 <div class="modal" id="fumod" role="dialog" aria-modal="true" aria-labelledby="fuh"><div>
  <p class="hud" style="font-size:20px;color:var(--gold);margin:0">NEXT STEP</p>
@@ -2418,7 +2435,7 @@ const decOf=o=>{const t=String(o||'').trim(),n=parseFloat(t);if(!n)return 0;if(/
 const amOf=d=>d>=2?'+'+Math.round((d-1)*100):'-'+Math.round(100/(d-1));
 const legsDec=L=>L.reduce((a,l)=>a*(decOf(l.odds)||1.909),1);
 function parlayRes(b){const r=b.legs.map(l=>l.res);if(r.includes('loss'))return 'loss';if(r.includes('pending'))return 'pending';return r.every(x=>x==='push')?'push':'win'}
-function betProfit(b){if(b.legs){if(b.res==='win'){const won=b.legs.filter(l=>l.res==='win'),pushed=won.length<b.legs.length;
+function betProfit(b){if(b.res==='win'&&b.actual>0)return b.actual;if(b.legs){if(b.res==='win'){const won=b.legs.filter(l=>l.res==='win'),pushed=won.length<b.legs.length;
   if(b.podds&&!(pushed&&won.every(l=>decOf(l.odds))))return b.stake*(decOf(b.odds)-1);return b.stake*(legsDec(won)-1)}return b.res==='loss'?-b.stake:0}
  if(b.res==='win'){const o=String(b.odds||'').trim(),n=parseFloat(o);if(!n)return b.stake;if(/^[+-]/.test(o)||Math.abs(n)>=100)return n>0?b.stake*n/100:b.stake*100/Math.abs(n);return n>1?b.stake*(n-1):b.stake}return b.res==='loss'?-b.stake:0}
 const r2=n=>Math.round(n*100)/100;
@@ -2456,7 +2473,7 @@ function renderPicks(){S.picks??=[];const L=[...S.picks].sort((a,b)=>b.ts-a.ts);
   return `<div class="pk" data-pk="${esc(k.id)}"><div class="pkh"><b>${esc(k.side)} ${esc(fmtOdds(k.odds))}</b><span class="badge">${k.res==='won'?'Hit':k.res==='lost'?'Miss':k.res==='push'?'Push':'Open'}</span></div>
   <div class="m">${esc(k.game)}${k.book?' · '+esc(k.book):''} · ${parseD(k.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${k.est?` · your number ${k.est}%`:''}${m.ip!=null?` · needs ${pct(m.ip)}`:''}${m.edge!=null?` · edge <span class="${m.edge>=0?'pos':'neg'}">${m.edge>=0?'+':''}${(m.edge*100).toFixed(1)}</span>`:''}${m.fair!=null?` · no-vig ${pct(m.fair)}`:''}${k.why?'\n“'+esc(k.why)+'”':''}</div>
   ${c?`<div class="m">Closed ${esc(fmtOdds(k.close))}: CLV <b class="${c.pts>0?'pos':'neg'}">${c.pts>0?'+':''}${c.pts.toFixed(1)} pts</b> ${c.pts>0?'(you beat the close)':'(the line moved against you)'}${c.fairPts!=null?` · vs no-vig close ${c.fairPts>0?'+':''}${c.fairPts.toFixed(1)}`:''}</div>`:`<div class="clr"><div style="flex:1 1 130px"><label for="pkc-${esc(k.id)}">Closing line</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkc-${esc(k.id)}" aria-label="Switch plus or minus" style="flex:0 0 40px;padding:0;font-size:18px">±</button><input id="pkc-${esc(k.id)}" placeholder="+120" inputmode="decimal" style="min-width:0"></div></div><div style="flex:1 1 130px"><label for="pkco-${esc(k.id)}">Other side close</label><div style="display:flex;gap:4px"><button type="button" class="pm" data-pm="pkco-${esc(k.id)}" aria-label="Switch plus or minus" style="flex:0 0 40px;padding:0;font-size:18px">±</button><input id="pkco-${esc(k.id)}" placeholder="-140" inputmode="decimal" style="min-width:0"></div></div><button type="button" data-pkclose="1" style="min-height:44px">Save close</button></div>`}
-  <div class="acts">${k.res==='open'?'<button type="button" data-pkr="won">Hit</button><button type="button" data-pkr="lost">Miss</button><button type="button" data-pkr="push">Push</button>':'<button type="button" data-pkr="open">Undo result</button>'}<button type="button" data-pke="1">✎ Edit</button><button type="button" data-pkd="1">Delete</button></div></div>`}).join(''):'<p class="empty">No practice picks yet. Start with one game this week.</p>';
+  <div class="acts">${k.res==='open'?'<button type="button" data-pkr="won">Hit</button><button type="button" data-pkr="lost">Miss</button><button type="button" data-pkr="push">Push</button><button type="button" data-pkshot="1">📷 Result</button>':'<button type="button" data-pkr="open">Undo result</button>'}<button type="button" data-pke="1">✎ Edit</button><button type="button" data-pkd="1">Delete</button></div></div>`}).join(''):'<p class="empty">No practice picks yet. Start with one game this week.</p>';
 }
 $('pkform').onsubmit=e=>{e.preventDefault();const o=cleanOdds($('pkodds').value),op=cleanOdds($('pkopp').value),be=cleanOdds($('pkbest').value);
  if(!o){toast('Enter the odds like -110 or +130');$('pkodds').focus();return}if(op===null||be===null){toast('Odds look off. Use American odds like -110 or +130');return}
@@ -2466,13 +2483,14 @@ $('pkform').onsubmit=e=>{e.preventDefault();const o=cleanOdds($('pkodds').value)
  const was=!!pkEdit;pkEdit=null;$('pkform').reset();$('pkcalc').textContent='';$('pkformh').textContent='Log a practice pick';$('pksave').textContent='Log pick';$('pkcancel').hidden=true;commit();toast(was?'Pick updated':k.est?'Pick logged. Add the closing line at kickoff.':'Logged. Add your own win % next time for XP.')};
 $('pkcancel').onclick=()=>{pkEdit=null;$('pkform').reset();$('pkcalc').textContent='';$('pkformh').textContent='Log a practice pick';$('pksave').textContent='Log pick';$('pkcancel').hidden=true};
 $('pklist').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.pm)return;const k=S.picks.find(x=>x.id===b.closest('[data-pk]').dataset.pk);if(!k)return;
+ if(b.dataset.pkshot){resFor={kind:'pick',id:k.id};$('resfile').click();return}
  if(b.dataset.pkclose){const c=cleanOdds($('pkc-'+k.id).value),co=cleanOdds($('pkco-'+k.id).value);if(!c){toast('Enter the closing line like -125');return}if(co===null){toast('Other side looks off');return}k.close=c;k.closeOpp=co||'';if(!k.clvXp){k.clvXp=1;award(10,'money',`Closing line logged: ${k.side} took ${fmtOdds(k.odds)}, closed ${fmtOdds(c)}`,'pick')}commit();const cv=clvOf(k);toast(cv.pts>0?`Beat the close by ${cv.pts.toFixed(1)} points`:`Line moved against you by ${(-cv.pts).toFixed(1)} points`);return}
- if(b.dataset.pkr){const old=k.res;k.res=b.dataset.pkr;commit();toast(k.res==='open'?'Result cleared':'Result saved. Practice only, no XP for wins.',()=>{k.res=old;commit()});return}
+ if(b.dataset.pkr){const old=k.res;k.res=b.dataset.pkr;commit();if(k.res!=='open')csvAfterResult();toast(k.res==='open'?'Result cleared':'Result saved. Practice only, no XP for wins.',()=>{k.res=old;commit()});return}
  if(b.dataset.pke){pkEdit=k.id;$('pkgame').value=k.game;$('pkside').value=k.side;$('pkodds').value=k.odds;$('pkopp').value=k.opp||'';$('pkbest').value=k.best||'';$('pkest').value=k.est||'';$('pkbook').value=k.book||'';$('pkwhy').value=k.why||'';pkCalc();$('pkformh').textContent='Edit pick';$('pksave').textContent='Save changes';$('pkcancel').hidden=false;$('pkformh').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(b.dataset.pkd){const i=S.picks.indexOf(k);S.picks.splice(i,1);commit();toast('Pick deleted',()=>{S.picks.splice(i,0,k);commit()})}};
 
 function renderBets(){
- const B=S.bets;$('bstart').value=B.start||'';$('blimit').value=B.limit||'';$('bbud').checked=!!B.bud;
+ const B=S.bets;$('csvauto').checked=B.csvAuto!==false;$('bstart').value=B.start||'';$('blimit').value=B.limit||'';$('bbud').checked=!!B.bud;
  if(!$('bdate').value)$('bdate').value=today();
  const set=B.items.filter(b=>b.res!=='pending').sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
  const w=set.filter(b=>b.res==='win').length,l=set.filter(b=>b.res==='loss').length,p=set.length-w-l;
@@ -2512,7 +2530,7 @@ function renderBets(){
   ${why}${b.review?`<span class="why" style="margin-top:4px">Learned: ${esc(b.review)}</span>`:''}
   ${L.map((l,i)=>`<div class="leg ${l.res}"><span>${esc(l.pick)}${l.odds?` <small style="color:var(--mute)">${esc(fmtOdds(l.odds))}</small>`:''}</span><div class="seg">${l.res==='pending'?`<button type="button" data-lr="${i}:win">Hit</button><button type="button" data-lr="${i}:loss">Miss</button><button type="button" data-lr="${i}:push">Push</button>`:`<b style="font-size:14px;color:${l.res==='win'?'var(--ok)':l.res==='loss'?'var(--coral)':'var(--mute)'}">${l.res==='win'?'Hit':l.res==='loss'?'Missed':'Push'}</b><button type="button" data-lr="${i}:pending" aria-label="Undo this leg">Undo</button>`}</div></div>`).join('')}
   ${b.res!=='pending'&&!b.review?`<div class="smart" style="margin-top:8px"><label for="brev-${esc(b.id)}" hidden>What did you learn?</label><input id="brev-${esc(b.id)}" placeholder="What did you learn? (+10 XP)"><button type="button" data-rv="1">Save</button></div>`:''}
-  <div class="acts">${b.res==='pending'&&!L.length?`<button type="button" class="go" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:b.res!=='pending'?`<button type="button" data-r="pending">Undo result</button>`:''}<button type="button" data-be="1">✎ Edit</button><button type="button" data-bd="1" aria-label="Delete bet" style="margin-left:auto;color:var(--mute)">Delete</button></div></div>`}).join(''):`<p class="empty">${B.items.length?'Nothing here.':'No bets logged yet.'}</p>`;
+  <div class="acts">${b.res==='pending'&&!L.length?`<button type="button" class="go" data-r="win">Won</button><button type="button" data-r="loss">Lost</button><button type="button" data-r="push">Push</button>`:b.res!=='pending'?`<button type="button" data-r="pending">Undo result</button>`:''}${b.res==='pending'?'<button type="button" data-bshot="1">📷 Result</button>':''}<button type="button" data-be="1">✎ Edit</button><button type="button" data-bd="1" aria-label="Delete bet" style="margin-left:auto;color:var(--mute)">Delete</button></div></div>`}).join(''):`<p class="empty">${B.items.length?'Nothing here.':'No bets logged yet.'}</p>`;
 }
 $('slipbtn').onclick=()=>$('slipfile').click();
 $('slipfile').onchange=async()=>{const f=$('slipfile').files[0];$('slipfile').value='';if(!f)return;const msg=$('slipmsg');
@@ -2536,6 +2554,91 @@ Return JSON only: {"type":"single" or "parlay","name":"short name for the bet, e
   msg.textContent=`Filled in from your slip${slipRes?` (it shows ${r.status})`:''}. Check it, add why you made it, then tap Log the pick.${r.note?' Claude: '+r.note:''}`;
   $('bwhy').focus()}catch(e){msg.textContent='Couldn’t read that screenshot. Try a clearer one, or type the bet in.'}};
 $('bshow').onchange=renderBets;
+
+/* Bet log CSV: real bets and practice picks, built fresh from the saved data every time */
+function betCsv(){const q=v=>{const t=v==null?'':String(v);return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const R={win:'Won',loss:'Lost',push:'Push',pending:'Open',won:'Won',lost:'Lost',open:'Open'};
+ const rows=[['Date','Type','Bet','Legs','Sport or game','Book','Odds','Stake','Result','Payout','Profit','Your win %','Needed %','Closing line','CLV pts','Why','Learned']];
+ [...S.bets.items].sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts).forEach(b=>{const pr=b.res==='pending'?'':r2(betProfit(b));
+  rows.push([b.date,b.legs||b.parlay?'Parlay':'Bet',b.pick,(b.legs||[]).map(l=>l.pick+(l.odds?' '+fmtOdds(l.odds):'')+' ('+R[l.res]+')').join('; '),b.sport||'','',fmtOdds(b.odds),b.stake,R[b.res],b.res==='pending'?'':b.res==='loss'?0:r2(b.stake+pr),pr,'',impP(b.odds)!=null?(impP(b.odds)*100).toFixed(1):'','','',b.why||'',b.review||''])});
+ [...(S.picks||[])].sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts).forEach(k=>{const c=clvOf(k),u=k.res==='won'?winPer1(k.odds):k.res==='lost'?-1:k.res==='push'?0:'';
+  rows.push([k.date,'Practice pick',k.side,'',k.game,k.book||'',fmtOdds(k.odds),'1 unit',R[k.res],'',u===''?'':(u>=0?'+':'')+(+u).toFixed(2)+'u',k.est||'',impP(k.odds)!=null?(impP(k.odds)*100).toFixed(1):'',k.close?fmtOdds(k.close):'',c?c.pts.toFixed(1):'',k.why||'',''])});
+ return rows.map(r=>r.map(q).join(',')).join('\r\n')}
+async function saveCsv(auto){const name='become-it-bets.csv',data=betCsv();
+ try{const dl=window.claude?.use?await claude.use('downloads'):null;
+  if(dl){await dl.save({filename:name,data});$('csvmsg').textContent=(auto?'CSV updated with that result':'CSV saved')+` (${S.bets.items.length} bet${S.bets.items.length===1?'':'s'}, ${(S.picks||[]).length} practice pick${(S.picks||[]).length===1?'':'s'}).`;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=name;a.click();$('csvmsg').textContent=(auto?'CSV updated with that result.':'CSV downloaded.')}
+ catch(e){$('csvmsg').textContent='Download was blocked here.'}}
+function csvAfterResult(){if(S.bets.csvAuto!==false)setTimeout(()=>saveCsv(true),400)}
+$('csvbtn').onclick=()=>saveCsv(false);
+$('csvauto').onchange=()=>{S.bets.csvAuto=$('csvauto').checked;commit()};
+
+/* Update a bet or practice pick from a result screenshot (settled ticket, bet history or final score) */
+let resFor=null,resRead=null;
+const resKey=(kind,id)=>kind+':'+id;
+function resItems(){S.picks??=[];const dd=d=>parseD(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const bets=S.bets.items.map(b=>({key:resKey('bet',b.id),kind:'bet',open:b.res==='pending',ts:b.ts,label:`${b.res==='pending'?'':'✓ '}${b.pick}${b.odds?' '+fmtOdds(b.odds):''} · $${b.stake} · ${dd(b.date)}`,ai:`${b.id} | real bet | ${b.parlay||b.legs?'parlay':'single'}: ${b.pick}${b.legs?' (legs: '+b.legs.map(l=>l.pick).join('; ')+')':''} | odds ${b.odds||'?'} | stake $${b.stake} | ${b.date} | ${b.res==='pending'?'open':'already settled '+b.res}`}));
+ const picks=S.picks.map(k=>({key:resKey('pick',k.id),kind:'pick',open:k.res==='open',ts:k.ts,label:`${k.res==='open'?'':'✓ '}Practice: ${k.side} ${fmtOdds(k.odds)} · ${k.game}`,ai:`${k.id} | practice pick (no money) | ${k.side} ${k.odds} in ${k.game} | ${k.date} | ${k.res==='open'?'open':'already settled '+k.res}`}));
+ return [...bets,...picks].sort((a,b)=>(b.open-a.open)||b.ts-a.ts).slice(0,40)}
+function resFind(key){const [kind,id]=String(key||'').split(':');return kind==='bet'?{kind,o:S.bets.items.find(x=>x.id===id)}:kind==='pick'?{kind,o:S.picks.find(x=>x.id===id)}:{kind:'',o:null}}
+function resShow(){const {kind,o}=resFind($('resitem').value);const bet=kind==='bet';
+ $('resstakeb').hidden=$('respayb').hidden=!bet;$('resok').hidden=!o;
+ const r=resRead||{};
+ if(bet&&o){$('resstake').value=+r.stake>0?+r.stake:o.stake;$('respay').value=+r.payout>0?+r.payout:'';
+  const L=o.legs||[];$('reslegs').innerHTML=L.length?'<label>Legs</label>'+L.map((l,i)=>{const g=resLegGuess(l,i,L.length);return `<div class="row" style="align-items:center;margin:4px 0;flex-wrap:nowrap"><span style="flex:1 1 auto;min-width:0">${esc(l.pick)}</span><select data-rleg="${i}" aria-label="Result for ${esc(l.pick)}" style="flex:0 0 108px;min-width:0"><option value="pending">Open</option><option value="win">Hit</option><option value="loss">Miss</option><option value="push">Push</option></select></div>`}).join(''):'';
+  L.forEach((l,i)=>{const sel=$('reslegs').querySelector(`[data-rleg="${i}"]`);sel.value=resLegGuess(l,i,L.length)})}
+ else $('reslegs').innerHTML='';
+ resInfo()}
+function resLegGuess(l,i,n){const R=(resRead&&resRead.legs)||[],M={won:'win',lost:'loss',push:'push',open:'pending'};
+ const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9.+-]+/g,' ').trim(),a=norm(l.pick);
+ let m=R.find(x=>{const b=norm(x.pick);return b&&a&&(b.includes(a)||a.includes(b)||a.split(' ').filter(w=>w.length>2&&b.includes(w)).length>=2)});
+ if(!m&&R.length===n)m=R[i];
+ if(m&&M[m.status])return M[m.status];
+ if(resRead&&resRead.status==='won'&&l.res==='pending')return 'win';return l.res||'pending'}
+function resInfo(){const {kind,o}=resFind($('resitem').value);const st=parseFloat($('resstake').value),pay=parseFloat($('respay').value),res=$('resres').value;
+ let t='';if(kind==='bet'&&o){if(res==='won'&&st>0&&pay>st){t=`Profit ${money(r2(pay-st))} on ${money(st)}.`;const exp=decOf(o.odds)?r2(st*(decOf(o.odds)-1)):0;if(exp&&Math.abs(exp-(pay-st))>0.5)t+=` Your odds said ${money(exp)}, so the book’s payout is used (boosts and odds changes count).`}
+  else if(res==='lost')t=`Loss of ${money(st||o.stake)}.`;else if(res==='push')t='Stake back, no profit or loss.'}
+ else if(kind==='pick'&&o)t='Practice pick: the result goes on your record. No XP for wins, as always.';
+ $('resinfo').textContent=t}
+['resstake','respay'].forEach(i=>$(i).addEventListener('input',resInfo));$('resres').onchange=resInfo;$('resitem').onchange=resShow;
+$('resbtn').onclick=()=>{resFor=null;$('resfile').click()};
+$('resx').onclick=()=>{$('resmod').classList.remove('on');resRead=null;resFor=null};
+$('resfile').onchange=async()=>{const f=$('resfile').files[0];$('resfile').value='';if(!f)return;
+ const items=resItems();if(!items.length){toast('Log the bet first, then update it from the result.');return}
+ $('resh').textContent='Reading your screenshot…';$('resform').hidden=true;$('resok').hidden=true;$('resmsg').textContent='';$('resmod').classList.add('on');
+ const sm=await shotSample($('resmsg'));if(!sm)return;
+ $('resmsg').textContent='Claude is reading your result…';
+ const pre=resFor?items.find(x=>x.key===resKey(resFor.kind,resFor.id)):null;
+ try{const r=await sm.json(`This screenshot shows the OUTCOME of a sports bet: a settled bet ticket or bet history from a sportsbook app (for example DraftKings or FanDuel), or a final score. Today is ${today()}.
+${pre?'He says it is this one: '+pre.ai:'Match it to ONE of his logged bets or practice picks below (prefer open ones). If none fits, leave match empty.'}
+His logged items (id | kind | details | date | state):
+${(pre?[pre]:items).map(x=>x.ai).join('\n')}
+Return JSON only: {"match":"the id of the matching item, or empty","status":"won" | "lost" | "push" (void or cancelled counts as push) | "open" (not settled yet) | "unknown","stake":number or null,"payout":total amount paid back INCLUDING stake as shown (0 for a loss) or null,"odds":"American odds shown, e.g. +120, or empty","legs":[{"pick":"leg selection","status":"won|lost|push|open"}] for a parlay or [],"score":"final score if shown, else empty","summary":"one short line on what the screenshot shows","note":"anything he should double-check, or empty"}.
+For a practice pick with only a final score, decide won/lost/push from the score and his side (moneyline: who won; spread: apply the line; total: over/under).`,{images:[f],modelTier:'default'});
+  resRead=r||{};const all=resItems();let key=pre?pre.key:'';
+  if(!key&&r.match){const hit=all.find(x=>x.key.endsWith(':'+r.match));if(hit)key=hit.key}
+  $('resitem').innerHTML='<option value="">Pick the bet…</option>'+all.map(x=>`<option value="${esc(x.key)}">${esc(x.label.slice(0,80))}</option>`).join('');
+  $('resitem').value=key;
+  $('resres').value=['won','lost','push','open'].includes(r.status)?r.status:'won';
+  $('resh').textContent=key?'Check it, then update':'Which bet is this?';
+  $('resmsg').textContent=[r.summary,r.score?'Final: '+r.score:'',r.status==='unknown'?'I couldn’t tell the result. Pick it below.':'',!key?'I couldn’t match it to a bet you logged. Pick it below. Not in your book yet? Close this and use Read a bet slip screenshot.':'',r.note?'Claude: '+r.note:''].filter(Boolean).join('\n');
+  $('resform').hidden=false;resShow()}
+ catch(e){$('resh').textContent='Couldn’t read it';$('resmsg').textContent='Try a clearer screenshot, or tap Won/Lost/Push on the bet.'}};
+$('resok').onclick=()=>{const {kind,o}=resFind($('resitem').value);if(!o)return;const res=$('resres').value;
+ if(kind==='pick'){const old=o.res;o.res=res;$('resmod').classList.remove('on');resRead=null;resFor=null;commit();
+  toast(res==='open'?'Still open':'Practice result saved. Add the closing line too if you have it.',()=>{o.res=old;commit()});if(res!=='open')csvAfterResult();return}
+ const b=o,snap=JSON.parse(JSON.stringify(b)),M={won:'win',lost:'loss',push:'push',open:'pending'};
+ const st=parseFloat($('resstake').value),pay=parseFloat($('respay').value);
+ if(st>0)b.stake=r2(st);
+ if(b.legs)$('reslegs').querySelectorAll('[data-rleg]').forEach(sel=>{b.legs[+sel.dataset.rleg].res=sel.value});
+ b.res=M[res];if(b.res==='win'&&b.legs)b.legs.forEach(l=>{if(l.res==='pending')l.res='win'});
+ if(b.res==='win'&&pay>b.stake)b.actual=r2(pay-b.stake);else delete b.actual;
+ if(!decOf(b.odds)&&resRead&&decOf(String(resRead.odds||'').replace(/[−–]/g,'-')))b.odds=fmtOdds(String(resRead.odds).replace(/[−–]/g,'-'));
+ let rev=null;if(b.res==='pending'&&b.lr){rev=S.log.find(x=>x.id===b.lr);if(rev)reverse(rev);b.lr='';b.review=''}
+ betBudget(b);$('resmod').classList.remove('on');resRead=null;resFor=null;commit();
+ toast(b.res==='win'?`Won ${money(r2(betProfit(b)))}. Now write what you learned.`:b.res==='loss'?'Loss logged. Write what you learned, that’s where the XP is.':b.res==='push'?'Push logged.':'Still open.',()=>{Object.keys(b).forEach(k=>delete b[k]);Object.assign(b,snap);if(rev)unreverse(rev);betBudget(b);commit()});
+ if(b.res!=='pending')csvAfterResult();
+ if(b.res!=='pending')setTimeout(()=>{const i=$('brev-'+b.id);if(i){i.scrollIntoView({behavior:'smooth',block:'center'})}},120)};
 function endBetEdit(){bEdit=null;bLegs=[];['bpick','bodds','bstake','bwhy','brevedit'].forEach(k=>$(k).value='');$('brevbox').hidden=true;$('bsave').textContent='Log the pick';$('bcancel').hidden=true;$('bformh').textContent='Log a new bet';drawLegs()}
 $('bcancel').onclick=()=>{endBetEdit();renderBets()};
 $('btype').onchange=betType;['bstake','bodds'].forEach(k=>$(k).addEventListener('input',()=>{if($('btype').value==='parlay')drawLegs()}));
@@ -2554,6 +2657,7 @@ $('betform').onsubmit=e=>{e.preventDefault();const par=$('btype').value==='parla
  if(par&&bLegs.length===1){toast('Add one more leg, or remove it and just use the name');return}
  const pick=par?($('bpick').value.trim()||bLegs.map(l=>l.pick).join(' + ')):$('bpick').value.trim();if(!pick){toast(par?'Give the parlay a name or add its legs':'Enter your pick');return}if(!(stake>0)){toast('Enter your stake');return}
  if(bEdit){const b=S.bets.items.find(x=>x.id===bEdit);if(!b){endBetEdit();return}
+  if(stake!==b.stake||fmtOdds(po)!==fmtOdds(b.odds))delete b.actual;
   Object.assign(b,{date:$('bdate').value||b.date,sport:$('bsport').value.trim(),pick,odds:par&&!decOf(po)?amOf(legsDec(bLegs)):po,stake,why:$('bwhy').value.trim()});
   if(par){b.parlay=true;b.podds=!!decOf(po);if(bLegs.length)b.legs=bLegs.map(l=>({pick:l.pick,odds:fmtOdds(l.odds),res:l.res||'pending'}));else delete b.legs}else{delete b.parlay;delete b.podds;delete b.legs}
   if(b.legs)b.res=parlayRes(b);
@@ -2569,12 +2673,15 @@ $('betform').onsubmit=e=>{e.preventDefault();const par=$('btype').value==='parla
  ['bpick','bodds','bstake','bwhy'].forEach(k=>$(k).value='');sfx('');commit();
  toast(over?'Logged. You’re over your weekly limit, so no XP for this one.':why.length<15?'Logged. Add your reasoning next time for +10 XP.':b.lp?'Pick logged':'Logged. You’ve hit today’s 3 pick bonus.')};
 $('blist').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const b=S.bets.items.find(x=>x.id===btn.closest('[data-b]').dataset.b);if(!b)return;
+ if(btn.dataset.bshot){resFor={kind:'bet',id:b.id};$('resfile').click();return}
  if(btn.dataset.be){bEdit=b.id;$('bdate').value=b.date;$('btype').value=b.parlay||b.legs?'parlay':'single';$('bsport').value=b.sport||'';$('bpick').value=b.pick;$('bodds').value=b.legs&&!b.podds?'':fmtOdds(b.odds);$('bstake').value=b.stake;$('bwhy').value=b.why||'';
   bLegs=(b.legs||[]).map(l=>({...l}));$('brevbox').hidden=b.res==='pending'&&!b.review;$('brevedit').value=b.review||'';$('bsave').textContent='Save changes';$('bcancel').hidden=false;$('bformh').textContent='Edit bet';betType();drawLegs();
   $('bformh').scrollIntoView({behavior:'smooth',block:'start'});toast('Editing. Change anything, then tap Save changes.');return}
  if(btn.dataset.lr){const [i,r]=btn.dataset.lr.split(':'),was=b.res;b.legs[+i].res=r;b.res=parlayRes(b);if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
+  if(b.res!==was&&b.res!=='pending')csvAfterResult();
   if(b.res!==was&&b.res!=='pending')toast(b.res==='win'?`Parlay hit! +${money(r2(betProfit(b)))}. Write what you learned.`:b.res==='loss'?'Parlay lost. Write what you learned, that’s where the XP is.':'Parlay pushed.');return}
- if(btn.dataset.r){const was=b.res;b.res=btn.dataset.r;if(b.legs&&b.res==='pending')b.legs.forEach(l=>l.res='pending');if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
+ if(btn.dataset.r){const was=b.res;b.res=btn.dataset.r;if(b.res==='pending')delete b.actual;if(b.legs&&b.res==='pending')b.legs.forEach(l=>l.res='pending');if(b.res==='pending'&&b.lr){const en=S.log.find(x=>x.id===b.lr);if(en)reverse(en);b.lr='';b.review=''}betBudget(b);commit();
+  if(b.res!=='pending')csvAfterResult();
   if(b.res!=='pending')toast(b.res==='win'?`Won ${money(r2(betProfit(b)))}. Now write what you learned.`:b.res==='loss'?'Logged the loss. Write what you learned, that’s where the XP is.':'Push logged.',()=>{b.res=was;betBudget(b);commit()});return}
  if(btn.dataset.rv){const t=$('brev-'+b.id).value.trim();if(t.length<5){toast('Write a sentence about what you learned');return}b.review=t;b.lr=award(10,'money','Reviewed bet: '+b.pick,'bet').id;commit();toast('Review saved');return}
  if(btn.dataset.bd){const i=S.bets.items.indexOf(b),ens=[b.lp,b.lr].map(id=>S.log.find(x=>x.id===id)).filter(Boolean),mi=S.money.items.find(x=>x.id===b.mid);
