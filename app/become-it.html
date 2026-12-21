@@ -860,6 +860,11 @@ function freeSeed(){const d=(g,t,min)=>({id:uid(),g,t,min:!!min}),w=(dow,t,rev)=
  todo:[],
  profiles:[]};
  return fPrivate(F)}
+/* one-time items pushed from free-seed.js: each key is added once. m:1 = mission on a day, else a Gigs to-do; drop = regex of old to-dos it replaces */
+function fAdds(s,A){const F=s.free;F.addKeys??=[];for(const a of A){if(!a.k||F.addKeys.includes(a.k))continue;F.addKeys.push(a.k);
+ if(a.drop){const re=new RegExp(a.drop,'i');F.todo=F.todo.filter(x=>x.done||!re.test(x.t))}
+ if(a.m)s.quests.push({id:uid(),t:a.t,area:a.area||'money',xp:a.xp||15,min:a.min||15,rep:'once',day:a.day||'',at:a.at||'',note:a.note||'',work:false,done:''});
+ else F.todo.push({id:uid(),t:a.t,done:''})}}
 /* private setup lives in free-seed.js (only in the Claude version, never in the public repo) */
 function fPrivate(F){const P=window.BI_FREE_SEED;if(!P||F.seeded)return F;F.seeded=1;
  if(P.kb&&(!F.kb||F.kb===FKB))F.kb=P.kb;if(P.goal&&!F.goal?.lo)F.goal={...P.goal};if(P.rates&&!F.rates?.std)F.rates={...P.rates};if(P.avail&&!F.avail)F.avail=P.avail;
@@ -1101,6 +1106,7 @@ function migrate(s){
   s.board=[{id:'b1',t:'Migrate fpcompanyprofile from Angular v12 to v21',ref:'3242543',pts:3,col:'prog',boss:true,due:'2026-12-30',steps:st.map(t=>({id:uid(),t,done:false}))},
    {id:'b2',t:'Highlight starts or stops at an abbreviation',ref:'3269664',pts:2,col:'done',steps:[]},{id:'b3',t:'Boilerplate, datelines or lead-in lines highlighted',ref:'3269670',pts:2,col:'done',steps:[]},{id:'b4',t:'Table cells highlight the wrong thing',ref:'3269672',pts:2,col:'done',steps:[]}]}
  if(s.free&&window.BI_FREE_SEED)fPrivate(s.free);
+ if(s.free&&window.BI_FREE_SEED?.adds)fAdds(s,window.BI_FREE_SEED.adds);
  if(!s.free){s.free=freeSeed();for(const q of [{id:'f-am',t:'Freelance morning: inboxes + job hunt',area:'money',xp:20,min:35,rep:'daily',done:'',at:'07:00'},{id:'f-pm',t:'Freelance evening: visibility',area:'money',xp:15,min:15,rep:'daily',done:'',at:'19:30'}])if(!s.quests.some(x=>x.id===q.id))s.quests.push(q)}
  s.v=2;return s;
 }
