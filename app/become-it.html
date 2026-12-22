@@ -495,6 +495,9 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
   <div class="card"><h3 style="margin-bottom:8px">Where it went</h3><div id="mcats"></div></div>
   <div class="card">
    <h3 style="margin-bottom:10px">Add money in or out</h3>
+   <div class="row" style="align-items:center;margin-bottom:6px"><input id="bankfile" type="file" accept="image/*" hidden><button type="button" class="go" id="bankbtn">📷 Add from a bank screenshot</button></div>
+   <p class="sub" id="bankmsg" role="status" style="margin:0 0 8px">Screenshot your bank or card app’s transactions. Claude lists them, you check them, then add.</p>
+   <div id="bankrev" hidden></div>
    <form id="mform" class="row">
     <div style="flex:0 1 130px"><label for="mtype">Type</label><select id="mtype"><option value="out">Spent</option><option value="in">Earned</option></select></div>
     <div style="flex:0 1 130px"><label for="mamt">Amount</label><input id="mamt" type="number" inputmode="decimal" step="0.01" min="0" required></div>
@@ -2431,7 +2434,7 @@ function renderMoney(){
  const items=S.money.items.filter(i=>i.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
  const out=items.filter(i=>i.type==='out'&&i.cat!=='Saving').reduce((a,i)=>a+i.amt,0),inn=items.filter(i=>i.type==='in').reduce((a,i)=>a+i.amt,0),sav=items.filter(i=>i.cat==='Saving').reduce((a,i)=>a+i.amt,0);
  const left=S.money.budget-out,[yy,mm]=m.split('-').map(Number);
- $('msub').textContent=new Date(yy,mm-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})+(left>=0?`: ${money(left)} left to spend`:`: ${money(-left)} over budget`)+(sav?`, ${money(sav)} saved.`:'.');
+ $('msub').textContent=new Date(yy,mm-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})+(left>=0?`: ${money(left)} left to spend`:`: ${money(-left)} over budget`)+(sav?`, ${money(sav)} saved.`:'.')+(S.money.bal?` Bank balance ${money(S.money.bal.amt)}${S.money.bal.acct?' ('+S.money.bal.acct+')':''} as of ${parseD(S.money.bal.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}.`:'');
  $('mbig').innerHTML=`<div><span>Earned</span><b class="pos">${money(inn)}</b></div><div><span>Spent</span><b>${money(out)}</b></div><div class="left"><span>${left>=0?'Left in budget':'Over budget'}</span><b>${money(Math.abs(left))}</b></div>`;
  const by={};items.filter(i=>i.type==='out').forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=cats[0]?.[1]||1;
@@ -2439,6 +2442,39 @@ function renderMoney(){
  $('mlist').innerHTML=items.length?`<div class="card"><h3 style="margin-bottom:6px">This month’s entries</h3>${items.map(i=>`<div class="rw" data-id="${esc(i.id)}"><div class="t">${esc(i.note||i.cat)}<small style="display:block;font-weight:600;color:var(--mute)">${parseD(i.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${esc(i.cat)}</small></div><b class="${i.type==='in'?'pos':''}">${i.type==='in'?'+':'-'}${money(i.amt)}</b><button class="x" aria-label="Delete">×</button></div>`).join('')}</div>`:'';
 }
 $('mmonth').onchange=renderMoney;
+/* Bank screenshot -> money entries (reviewed before anything is saved) */
+let bankTx=[];
+$('bankbtn').onclick=()=>$('bankfile').click();
+const bankDup=t=>S.money.items.some(i=>Math.abs(i.amt-t.amt)<.005&&i.type===t.type&&Math.abs(parseD(i.date)-parseD(t.date))<=2*864e5);
+function bankDraw(){const B=$('bankrev');if(!bankTx.length){B.hidden=true;B.innerHTML='';return}B.hidden=false;
+ const n=bankTx.filter(t=>t.on).length;
+ B.innerHTML=bankTx.map((t,i)=>`<div class="rw" style="align-items:start;gap:8px;flex-wrap:wrap" data-bk="${i}"><input type="checkbox" data-bkon ${t.on?'checked':''} aria-label="Add this one" style="width:24px;height:24px;margin:10px 0 0;flex:0 0 auto">
+  <div style="flex:1 1 200px;min-width:0"><input data-bkf="note" value="${esc(t.note)}" aria-label="Note"><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select data-bkf="type" aria-label="In or out" style="flex:0 1 100px;min-width:0"><option value="out" ${t.type==='out'?'selected':''}>Spent</option><option value="in" ${t.type==='in'?'selected':''}>Earned</option></select><input data-bkf="amt" type="number" inputmode="decimal" step="0.01" min="0" value="${t.amt}" aria-label="Amount" style="flex:0 1 100px;min-width:0"><select data-bkf="cat" aria-label="Category" style="flex:1 1 130px;min-width:0">${CATS.map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}</select><input data-bkf="date" type="date" value="${t.date}" aria-label="Date" style="flex:1 1 140px;min-width:0"></div>
+  ${t.dup?'<small style="display:block;color:var(--gold);font-weight:700;margin-top:4px">Looks already logged, so it’s unticked</small>':t.xfer?'<small style="display:block;color:var(--mute);font-weight:700;margin-top:4px">Transfer between your accounts, so it’s unticked</small>':t.pending?'<small style="display:block;color:var(--mute);font-weight:700;margin-top:4px">Pending at the bank</small>':''}</div></div>`).join('')+
+  `<div class="row" style="margin-top:10px"><button type="button" class="go" id="bankadd" ${n?'':'disabled'}>Add ${n} entr${n===1?'y':'ies'}</button><button type="button" id="bankx">Cancel</button></div>`}
+$('bankrev').addEventListener('change',e=>{const r=e.target.closest('[data-bk]');if(!r)return;const t=bankTx[+r.dataset.bk];
+ if(e.target.hasAttribute('data-bkon')){t.on=e.target.checked;bankDraw();return}const f=e.target.dataset.bkf;if(!f)return;t[f]=f==='amt'?Math.abs(parseFloat(e.target.value)||0):e.target.value});
+$('bankrev').addEventListener('input',e=>{const r=e.target.closest('[data-bk]');if(r&&e.target.dataset.bkf==='note')bankTx[+r.dataset.bk].note=e.target.value});
+$('bankrev').addEventListener('click',e=>{
+ if(e.target.id==='bankx'){bankTx=[];bankDraw();$('bankmsg').textContent='';return}
+ if(e.target.id!=='bankadd')return;const add=bankTx.filter(t=>t.on&&t.amt>0);if(!add.length)return;
+ if(S.mday!==today()){S.mday=today();S.mcount=0}
+ const made=[],ens=[];
+ for(const t of add){const it={id:uid(),ts:Date.now(),type:t.type,amt:r2(t.amt),cat:t.cat,note:t.note.slice(0,120),date:/^\d{4}-\d{2}-\d{2}$/.test(t.date)?t.date:today(),src:'bank'};S.money.items.push(it);made.push(it);
+  if(it.cat==='Saving'&&it.type==='out')ens.push(award(25,'money',`Saved ${money(it.amt)}`,'money'));else if(S.mcount<5){S.mcount++;ens.push(award(5,'money',`${it.type==='in'?'Earned':'Spent'} ${money(it.amt)} · ${it.note||it.cat}`,'money'))}}
+ bankTx=[];bankDraw();$('bankmsg').textContent=`Added ${made.length} from your screenshot.`;sfx('');commit();try{autoDone('s4',/every dollar|spending/i)}catch(e){}
+ toast(`Added ${made.length} entr${made.length===1?'y':'ies'}`,()=>{made.forEach(m=>{const i=S.money.items.indexOf(m);if(i>=0)S.money.items.splice(i,1)});ens.forEach(reverse);commit()})});
+$('bankfile').onchange=async()=>{const f=$('bankfile').files[0];$('bankfile').value='';if(!f)return;const msg=$('bankmsg');const sm=await shotSample(msg);if(!sm)return;
+ msg.textContent='Claude is reading your bank screenshot…';bankTx=[];bankDraw();
+ try{const r=await sm.json(`This is a screenshot from a bank, credit card or payment app (for example a transactions list, a statement, Cash App, Venmo or Zelle history, or a single receipt). Today is ${today()}. Pull out each transaction for a personal budget.
+Categories (use exactly one): ${CATS.join(', ')}. Sportsbook deposits or withdrawals (DraftKings, FanDuel and so on) are "Sports bets". Money moved into a savings account is "Saving" with type "out". Paychecks and client payments are type "in" ("Freelance" for client work, else "Other").
+Return JSON only: {"transactions":[{"date":"YYYY-MM-DD (if the year isn't shown, use the most recent past date)","description":"merchant or payee, cleaned up, e.g. 'Kroger' not 'KROGER #123 RICHMOND VA'","amount":positive number,"type":"out" for money leaving or "in" for money arriving,"category":"...","pending":true or false,"transfer":true only for moves between his own accounts that aren't savings (card payments, checking to checking)}],"balance":number or null (available balance if shown),"account":"account name if shown, else empty","summary":"one short line"}. At most 40 transactions. Leave out ads and anything that isn't a transaction.`,{images:[f],modelTier:'default'});
+  const tx=(r.transactions||[]).filter(t=>t&&+t.amount>0).slice(0,40);
+  if(r.balance!=null&&isFinite(+r.balance)){S.money.bal={amt:+r.balance,date:today(),acct:String(r.account||'').slice(0,40)};commit()}
+  if(!tx.length){msg.textContent='I didn’t find any transactions in that screenshot.'+(r.summary?' It looks like: '+r.summary:'');return}
+  bankTx=tx.map(t=>{const x={note:String(t.description||'').slice(0,120),amt:r2(+t.amount),type:t.type==='in'?'in':'out',cat:CATS.includes(t.category)?t.category:'Other',date:/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')?t.date:today(),pending:!!t.pending,xfer:!!t.transfer};x.dup=bankDup(x);x.on=!x.dup&&!x.xfer;return x});
+  msg.textContent=(r.summary?r.summary+'. ':'')+`Found ${bankTx.length}. Fix anything, untick what you don’t want, then add.`+(S.money.bal&&r.balance!=null?` Balance ${money(S.money.bal.amt)}.`:'');bankDraw()}
+ catch(e){msg.textContent='Couldn’t read that screenshot. Try a clearer one, or add it by hand.'}};
 $('mbudget').onchange=()=>{const v=parseFloat($('mbudget').value);if(v>=0){S.money.budget=v;commit()}};
 $('mform').onsubmit=e=>{e.preventDefault();const amt=parseFloat($('mamt').value);if(!(amt>0))return;
  const it={id:uid(),ts:Date.now(),type:$('mtype').value,amt,cat:$('mcat').value,note:$('mnote').value.trim(),date:$('mdate').value||today()};
