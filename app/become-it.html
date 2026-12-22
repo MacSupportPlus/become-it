@@ -192,6 +192,12 @@ section.view.on{display:block}
 .cat span:last-child{text-align:end;font-weight:800}
 .pos{color:var(--ok)}
 .rw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.med-bar{height:12px;border-radius:7px;background:var(--panel2);overflow:hidden;margin:8px 0 4px}.med-bar i{display:block;height:100%;background:linear-gradient(90deg,#3fd0a0,#6fd3ff);border-radius:7px}
+.medslot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.medslot b{display:block;font-size:16px}.medslot small{display:block;color:var(--mute);font-weight:600;font-size:13px}.medslot.now{background:rgba(63,208,160,.08);border-radius:10px;padding:10px 8px;margin:0 -8px}.medslot.done b{color:var(--ok)}.medslot.miss b{color:var(--mute)}
+#medclock{font-family:Teko;font-size:76px;line-height:1;text-align:center;margin:6px 0 0;font-variant-numeric:tabular-nums}
+#medphase{text-align:center;font-weight:800;color:#6fd3ff;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.06em;font-size:14px}
+#medguide{text-align:center;font-size:17px;line-height:1.45;min-height:76px;margin:4px 0 10px}
+#medbead{display:block;margin:6px auto 10px;width:150px;height:150px;border-radius:50%;border:3px solid #3fd0a0;background:rgba(63,208,160,.10);color:var(--ink);font-family:Nunito,sans-serif;touch-action:manipulation}#medbead b{display:block;font-family:Teko;font-size:46px;line-height:1}#medbead span{display:block;font-size:14px;font-weight:800}
 .glance{display:flex;flex-direction:column;gap:6px;margin-top:10px}.glance a{display:block;color:var(--ink);text-decoration:none;font-size:14px;font-weight:700;background:rgba(0,0,0,.22);border-radius:8px;padding:8px 10px}.glance a::after{content:" ›";color:var(--mute)}
 .row>*{min-width:0}
 input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;text-align:start}
@@ -319,6 +325,7 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
    <div class="row" style="align-items:baseline;margin-bottom:10px"><h3 style="flex:1 1 auto">Challenges</h3><span class="sub" style="margin:0;flex:0 0 auto" id="chalreset"></span></div>
    <div class="chal" id="chal"></div>
   </div>
+  <div class="card" id="medcard"></div>
   <div class="card ipc" id="inprog" hidden></div>
   <div class="card wtc" id="waitc" hidden></div>
   <h2 id="todayh">Checklist</h2>
@@ -680,6 +687,15 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
  <div class="row" style="margin-top:8px"><div style="flex:1 1 150px"><label for="wfu">Follow up</label><select id="wfu"><option value="none">No follow-up</option><option value="t0">Later today</option><option value="t1">Tomorrow</option><option value="t2">In 2 days</option><option value="pick">Pick a day…</option></select></div><div id="wfudb" hidden style="flex:1 1 150px"><label for="wfuday">Day</label><input id="wfuday" type="date"></div><div style="flex:0 1 140px" id="wfuatb"><label for="wfuat">At</label><input id="wfuat" type="time"></div></div>
  <div class="row" style="margin-top:12px"><button class="go" type="button" id="wsave">Save</button><button type="button" id="wend" hidden>Not waiting anymore</button><button type="button" id="wx">Cancel</button></div>
 </div></div>
+<div class="modal" id="medmod" role="dialog" aria-modal="true" aria-labelledby="medh"><div>
+ <p class="hud" style="font-size:20px;color:#3fd0a0;margin:0">MEDITATION</p>
+ <h2 id="medh" style="font-size:26px"></h2>
+ <div id="medclock" aria-live="off">0:00</div>
+ <p id="medphase"></p>
+ <p id="medguide" aria-live="polite"></p>
+ <button type="button" id="medbead" aria-label="Count one dhikr"><b id="medn">0</b><span id="medword">SubhanAllah</span></button>
+ <div class="row" style="justify-content:center;margin-top:4px"><button type="button" id="medpause">Pause</button><button class="go" type="button" id="medfin">Finish</button><button type="button" id="medx">Cancel</button></div>
+</div></div>
 <div class="modal" id="resmod" role="dialog" aria-modal="true" aria-labelledby="resh"><div>
  <p class="hud" style="font-size:20px;color:var(--gold);margin:0">RESULT FROM A SCREENSHOT</p>
  <h2 id="resh" style="font-size:24px">Reading your screenshot…</h2>
@@ -796,7 +812,7 @@ const RANKS=[[1,'Novice'],[5,'Apprentice'],[10,'Journeyman'],[20,'Adept'],[30,'E
 const RCOL=['#9cb8b3','#cd8a4c','#c9d1d6','#ffc928','#6fd3ff','#ff5a3c','#e86bff'];
 const CATS=['Food','Home & bills','Transport','Fun','Sports bets','Health','Learning','Shopping','Saving','Freelance','Other'];
 const KINDS=[['did','Did something','What did you do?','Called Mom, listened more than I talked',''],['food','Ate','What did you eat?','Eggs, toast and coffee','body'],['person','Met someone','Name, where you met, what to remember','Marcus, barber on 5th, has twin daughters, Bulls fan','people'],['remember','Remember this','What do you want to remember?','Car registration renews in March','vision'],['idea','Idea','What’s the idea?','App that turns chores into a game','craft']];
-const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',pick:'Practice pick',read:'Reading'};
+const KN={...Object.fromEntries(KINDS.map(k=>[k[0],k[1]])),interrupt:'Interruption',rating:'Rating',bet:'Bet book',pick:'Practice pick',read:'Reading',meditate:'Meditation'};
 const WISDOM=[
  ['Small beats big','A small thing done today beats a big thing planned for someday.'],
  ['Plan the night before','Tomorrow goes better when you pick its three most important missions tonight.'],
@@ -1080,7 +1096,7 @@ function starter(){
 function migrate(s){
  if(s.paths&&!s.areas){s.areas={};for(const [k,v] of Object.entries(s.paths)){const a=OLDMAP[k]||'mind';s.areas[a]=(s.areas[a]||0)+v}}
  s.areas??={};
- s.bets??={start:0,limit:0,bud:true,items:[]};s.picks??=[];
+ s.bets??={start:0,limit:0,bud:true,items:[]};s.picks??=[];s.med??={goal:60};
  s.books??=[];
  for(const q of s.quests){if(!q.area)q.area=OLDMAP[q.path]||'mind';if(!q.rep)q.rep=q.daily?'daily':'once';q.min??=30}
  for(const e of s.log)if(e.path&&!e.area)e.area=OLDMAP[e.path]||e.path;
@@ -1359,7 +1375,8 @@ function plan(){
  const start=Math.max(nm,wake);
  const qs=visibleQuests().filter(q=>!q.allday),pid=prio();
  const cal=S.off.includes(today())?[]:S.cal.filter(c=>c.date===today());
- const blocks=[...todayBlocks(),...cal].map(b=>[b.s,b.e]);
+ let meds=[];try{meds=medPlanToday()}catch(e){}
+ const blocks=[...todayBlocks(),...cal,...meds].map(b=>[b.s,b.e]);
  const fixed=qs.filter(q=>atOf(q)&&!isDone(q)).map(q=>[toMin(atOf(q)),toMin(atOf(q))+q.min]);
  const busy=[...blocks,...fixed];
  let personal=subtract([[start,sleep]],[...(work?[work]:[]),...busy]);
@@ -1377,6 +1394,7 @@ function plan(){
  for(const q of qs.filter(q=>atOf(q)&&!isDone(q)))items.push({s:toMin(atOf(q)),e:toMin(atOf(q))+q.min,k:'fixed',q});
  for(const b of todayBlocks())items.push({s:b.s,e:b.e,k:'block',b});
  for(const c of cal)items.push({s:c.s,e:c.e,k:'cal',c});
+ for(const m of meds)items.push({s:m.s,e:m.e,k:'med',m});
  if(work){items.push({s:work[0],e:work[0],k:'mark',t:'Work starts'});items.push({s:work[1],e:work[1],k:'mark',t:'Work ends'})}
  items.push({s:nm,e:nm,k:'now'});
  items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));
@@ -1967,6 +1985,7 @@ function renderPlan(){
   if(i.k==='mark')return `<li class="k-mark"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${i.t}</span><span></span></li>`;
   if(i.k==='cal')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.c.t)}<small>Meeting · until ${fmtT(i.e)}</small></span><span></span></li>`;
   if(i.k==='block')return `<li class="k-block"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">${esc(i.b.t)}<small>${i.e-i.s} min · until ${fmtT(i.e)}</small></span><button class="x" data-b="${esc(i.b.id)}" aria-label="Remove">×</button></li>`;
+  if(i.k==='med')return `<li class="k-fixed"><time>${fmtT(i.s)}</time><span class="rail"></span><span class="t">Meditate · ${i.m.name}<small>${i.e-i.s} min · dhikr and stillness</small></span><button type="button" class="go" data-medgo="${i.m.key}" style="min-height:40px;padding:0 12px">▶ Begin</button></li>`;
   const q=i.q;return `<li class="k-${i.k}" data-mq="${esc(q.id)}" data-md="${today()}"><time class="drag" data-s="${i.s}" title="Drag up or down to move">${fmtT(i.s)}<i aria-hidden="true">⋮⋮</i></time><span class="rail"></span><span class="t"><span data-edit="${esc(q.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(q.t)}</span><small>${q.min} min · ${AN[q.area]}${i.k==='fixed'?' · 📌 pinned':''}${q.work?' · work':''} · +${q.xp} XP${inProg(q)?` · <b class="ipb">▶ in progress, started ${agoTxt(q.started)}</b>`:''}</small><span class="tlst">${inProg(q)?'':`<button type="button" class="startb" data-st="${esc(q.id)}">▶ Start</button>`}<button type="button" class="tmb" data-tm="${esc(q.id)}" data-day="${today()}" aria-label="Change time">🕑 Time</button></span></span><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></li>`}).join('');
  $('nofit').innerHTML=P.nofit.length?`<p class="sub" style="margin:12px 0 4px">${P.work?'Didn’t fit today. Do them if time opens up, or they carry over (work ones to your next workday):':'Not scheduled today (day off or no room). Work missions wait for your next workday:'}</p>`+P.nofit.map(q=>`<div class="rw"><div class="t">${esc(q.t)}<small style="display:block;color:var(--mute);font-weight:600">${q.min} min · +${q.xp} XP</small></div><button class="chk" data-q="${esc(q.id)}" aria-label="Complete ${esc(q.t)}"></button></div>`).join(''):'';
  const wk=S.log.filter(e=>e.kind==='interrupt'&&dstr(new Date(e.ts))>=weekKey()).reduce((a,e)=>a+(e.mins||0),0);
@@ -1987,6 +2006,7 @@ function toggleSub(q,sid,on){const x=(q.subs||[]).find(y=>y.id===sid);if(!x||!!x
  if(on){x.done=true;x.log=award(5,q.area,'Step done: '+x.t+' ('+q.t+')','sub').id;sfx('')}else{x.done=false;const en=S.log.find(y=>y.id===x.log);if(en)reverse(en);x.log=''}commit()}
 $('inprog').onchange=$('inprog2').onchange=e=>{const cb=e.target.closest('[data-ips]');if(!cb)return;const q=S.quests.find(x=>x.id===cb.closest('[data-ip]').dataset.ip);if(q)toggleSub(q,cb.dataset.ips,cb.checked)};
 $('inprog').onclick=$('inprog2').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-ip]').dataset.ip);if(!q)return;if(b.dataset.ipf)completeQuest(q);else if(b.dataset.ipp)pauseQ(q);else if(b.dataset.ipw)openWait(q)};
+$('tl').addEventListener('click',e=>{const g=e.target.closest('[data-medgo]');if(g){e.stopPropagation();medStart(g.dataset.medgo)}},true);
 $('tl').onclick=$('nofit').onclick=e=>{const ed=e.target.closest('[data-edit]');if(ed){const q=S.quests.find(x=>x.id===ed.dataset.edit);if(q)openEdit(q);return}const b=e.target.closest('button');if(!b)return;
  if(b.dataset.q){const q=S.quests.find(x=>x.id===b.dataset.q);if(q)completeQuest(q)}
  if(b.dataset.st){const q=S.quests.find(x=>x.id===b.dataset.st);if(q)openFeel(q);return}
@@ -2776,6 +2796,7 @@ function planDay(d){
  for(const q of qs.filter(q=>!atFor(q,d)).sort((a,b)=>b.xp-a.xp)){if(q.work&&!work){nofit.push(q);continue}const z=q.work&&work?workR:personal;const i=z.findIndex(([s,e])=>e-s>=q.min);if(i<0){nofit.push(q);continue}const [s,e]=z[i];items.push({s,e:s+q.min,k:'m',q});z.splice(i,1,...(e-(s+q.min+5)>=5?[[s+q.min+5,e]]:[]))}
  for(const q of qs.filter(q=>atFor(q,d)))items.push({s:toMin(atFor(q,d)),e:toMin(atFor(q,d))+q.min,k:'fixed',q});
  for(const b of blocks)items.push({s:b.s,e:b.e,k:'block',b});for(const c of cal)items.push({s:c.s,e:c.e,k:'cal',c});
+ try{if(d!==today()&&S.med?.goal){const sl=medSlots(d),per=medRound(S.med.goal/sl.length);for(const x of sl)items.push({s:x.at,e:x.at+per,k:'block',b:{t:'Meditate · '+x.name,id:''}})}}catch(e){}
  if(work){items.push({s:work[0],e:work[0],k:'mark',t:'Work starts'});items.push({s:work[1],e:work[1],k:'mark',t:'Work ends'})}
  items.sort((a,b)=>a.s-b.s||tlRank(a)-tlRank(b));return {items,nofit,work,off,cal,dl:deadlinesOn(d),qs:qsAll,allday}}
 const dLong=d=>parseD(d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
@@ -2878,6 +2899,7 @@ function glance(){const g=[],t=today(),nm=nowMin();
  try{const m=(S.cal||[]).filter(c=>c.date===t&&c.s>=nm).sort((a,b)=>a.s-b.s)[0];if(m)g.push(['plan',`Next meeting ${fmtT(m.s)}: ${m.t}`])}catch(e){}
  try{for(const b of (S.board||[]).filter(b=>b.col!=='done'&&b.due)){const d=Math.round((parseD(b.due)-parseD(t))/864e5),st=b.steps||[];g.push(['plan',`${b.t.slice(0,40)}${b.t.length>40?'…':''}: ${d<0?Math.abs(d)+' days late':d===0?'due today':'due in '+d+' day'+(d>1?'s':'')}${st.length?', '+st.filter(x=>x.done).length+'/'+st.length+' steps':''}`])}}catch(e){}
  try{const ip=S.quests.filter(inProg),old=ip.filter(q=>q.fday!==t).length;if(ip.length)g.push(['home',`${ip.length} mission${ip.length>1?'s':''} in progress${old?`, ${old} from an earlier day`:''}: finish what you start`])}catch(e){}
+ try{const g2=medGlance();if(g2)g.push(['home',g2])}catch(e){}
  try{const lq=S.quests.find(q=>q.rep==='week3');if(lq){const n=liftCount(lq);if(n<3)g.push(['home',`Lifting ${n} of 3 this week`])}}catch(e){}
  try{const due=dueQs().length;if(due)g.push(['learn',`${due} reading question${due>1?'s':''} due`])}catch(e){}
  try{const pend=(S.bets?.items||[]).filter(b=>b.res==='pending').length,rev=(S.bets?.items||[]).filter(b=>b.res!=='pending'&&!b.review).length;if(pend)g.push(['money',`${pend} bet${pend>1?'s':''} waiting on a result`]);if(rev)g.push(['money',`${rev} settled bet${rev>1?'s':''} to review (+10 XP each)`])}catch(e){}
@@ -2898,7 +2920,97 @@ addEventListener('hashchange',()=>{safe('navigation',route);safe('plan',renderPl
 function renderBlessCard(){const open=S.bless.filter(b=>!b.used&&(!b.until||b.until>=today()));$('blesscard').hidden=!open.length;$('blesscard').innerHTML=`<h3 style="margin-bottom:6px">Blessings to enjoy</h3>${open.map(b=>`<div class="rw" data-bl="${esc(b.id)}"><div class="t">${esc(b.t)}<small style="display:block;color:var(--mute);font-weight:600">For ${esc(b.why)}${b.until?' · enjoy by '+parseD(b.until).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></div><button type="button" class="go">Enjoyed it</button></div>`).join('')}`}
 $('blesscard').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.bless.find(y=>y.id===b.closest('.rw').dataset.bl);if(x){x.used=true;commit();toast('Hope it was great')}};
 function safe(n,f){try{f()}catch(e){showErr(n,e)}}
-function render(){[['header',renderHeader],['home',renderHome],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['free',renderFree],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
+/* ================= Meditation: dhikr sittings across the day, timed to the five prayers ================= */
+const MEDN=[['fajr','Fajr'],['dhuhr','Dhuhr'],['asr','Asr'],['maghrib','Maghrib'],['isha','Isha']];
+function medLoc(){const l=S.med?.loc;if(l&&isFinite(l.lat)&&isFinite(l.lon))return l;const off=-new Date().getTimezoneOffset()/60;
+ return (off===-5||off===-4)?{lat:37.54,lon:-77.44,approx:1}:{lat:38,lon:off*15,approx:1}}
+function prayTimes(d,lat,lon){const r=Math.PI/180,dt=parseD(d),tz=-dt.getTimezoneOffset()/60;
+ const y=dt.getFullYear(),m=dt.getMonth()+1,day=dt.getDate(),A=Math.floor((14-m)/12),Y=y+4800-A,M=m+12*A-3;
+ const jd=day+Math.floor((153*M+2)/5)+365*Y+Math.floor(Y/4)-Math.floor(Y/100)+Math.floor(Y/400)-32045-.5-lon/360,D=jd-2451545;
+ const g=(357.529+.98560028*D)*r,q=280.459+.98564736*D,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-.00000036*D)*r;
+ const RA=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/r/15,dec=Math.asin(Math.sin(e)*Math.sin(L));
+ let eqt=q/15-((RA%24)+24)%24;eqt=((eqt+12)%24+24)%24-12;
+ const noon=12+tz-lon/15-eqt,la=lat*r;
+ const T=alt=>Math.acos(Math.max(-1,Math.min(1,(Math.sin(alt*r)-Math.sin(dec)*Math.sin(la))/(Math.cos(dec)*Math.cos(la)))))/r/15;
+ const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(la-dec))))/r;
+ const mm=h=>Math.round(h*60);
+ return {fajr:mm(noon-T(-15)),sunrise:mm(noon-T(-.833)),dhuhr:mm(noon)+2,asr:mm(noon+T(asrAlt)),maghrib:mm(noon+T(-.833))+1,isha:mm(noon+T(-15))}}
+const medRound=x=>Math.max(5,Math.ceil(x));
+function medSlots(d){const l=medLoc(),p=prayTimes(d,l.lat,l.lon),end=Math.max(toMin(S.dayc.sleep)||1380,p.isha+30);
+ const ends={fajr:p.sunrise,dhuhr:p.asr,asr:p.maghrib,maghrib:p.isha,isha:end};
+ return MEDN.map(([k,n])=>({key:k,name:n,at:p[k],end:ends[k]}))}
+const medLog=d=>S.log.filter(e=>e.kind==='meditate'&&e.mins&&dstr(new Date(e.ts))===d);
+const medDone=d=>medLog(d).reduce((a,e)=>a+e.mins,0);
+function medToday(){const t=today(),nm=nowMin(),goal=S.med?.goal||0,done=medDone(t),L=medLog(t);
+ const sl=medSlots(t).map(x=>({...x,mins:L.filter(e=>e.slot===x.key).reduce((a,e)=>a+e.mins,0)}));
+ sl.forEach(x=>{x.state=x.mins>0?'done':nm>=x.end?'miss':nm>=x.at?'now':'next'});
+ const open=sl.filter(x=>x.state==='now'||x.state==='next'),left=Math.max(0,goal-done),per=open.length&&left?medRound(left/open.length):0;
+ open.forEach(x=>x.plan=per);return {goal,done,left,sl,per}}
+function medPlanToday(){const T=medToday(),nm=nowMin();if(!T.left)return [];
+ return T.sl.filter(x=>x.plan).map(x=>{const s=Math.max(x.at,x.state==='now'?nm+5:x.at);return {key:x.key,name:x.name,s,e:s+x.plan}})}
+function medGlance(){if(!S.med?.goal)return '';const T=medToday();if(T.done>=T.goal)return `Meditation goal met: ${T.done} min today`;
+ const n=T.sl.find(x=>x.state==='now')||T.sl.find(x=>x.state==='next');return `Meditation ${T.done} of ${T.goal} min`+(n?` · ${n.state==='now'?n.name+' sitting now':'next: '+n.name+' at '+fmtT(n.at)} (${n.plan} min)`:'')}
+function renderMed(){S.med??={goal:60};const T=medToday(),l=medLoc(),pc=T.goal?Math.min(100,Math.round(T.done/T.goal*100)):0;
+ $('medcard').innerHTML=`<div class="row" style="align-items:baseline;margin-bottom:2px"><h3 style="flex:1 1 auto;margin:0">Meditation</h3><span class="sub" style="margin:0;flex:0 0 auto">${T.done} of ${T.goal} min</span></div>
+ <div class="med-bar" role="img" aria-label="${T.done} of ${T.goal} minutes"><i style="width:${pc}%"></i></div>
+ <p class="sub" style="margin:2px 0 6px">${T.done>=T.goal&&T.goal?'Goal met today. Any extra sitting still counts.':T.per?`Short sittings with dhikr at each prayer time. ${T.per} min at each one left today gets you to ${T.goal}.`:'Today’s prayer times have passed. Log a sitting if you did one, or sit before bed.'}</p>
+ ${T.sl.map(x=>`<div class="medslot ${x.state}"><div><b>${x.name} · ${fmtT(x.at)}</b><small>${x.state==='done'?`✓ ${x.mins} min`:x.state==='miss'?'Passed':x.state==='now'?`Now, until ${fmtT(x.end)}${x.plan?' · '+x.plan+' min':''}`:x.plan?x.plan+' min':'Extra'}</small></div>${x.state==='now'||x.state==='next'||x.state==='done'?`<button type="button" class="${x.state==='now'?'go':''}" data-medgo="${x.key}" style="min-height:44px">${x.state==='done'?'Again':'▶ Begin'}</button>`:'<span></span>'}</div>`).join('')}
+ <details style="margin-top:8px"><summary>Goal, location, log a sitting</summary>
+  <div class="row" style="margin-top:8px;align-items:end"><div style="flex:1 1 120px"><label for="medgoal">Daily goal (min)</label><input id="medgoal" type="number" inputmode="numeric" min="0" step="5" value="${T.goal}"></div>
+   <div style="flex:2 1 200px"><button type="button" id="medloc">📍 Use my location</button></div></div>
+  <p class="sub" id="medlocmsg" style="margin:6px 0 0">${l.approx?'Prayer times are estimated for the US East Coast. Use your location for exact times.':'Prayer times use your saved location (ISNA method, standard Asr).'}</p>
+  <div class="row" style="margin-top:10px;align-items:end"><div style="flex:1 1 110px"><label for="medmins">Minutes</label><input id="medmins" type="number" inputmode="numeric" min="1" max="240" value="10"></div>
+   <div style="flex:1 1 130px"><label for="medslotsel">Sitting</label><select id="medslotsel">${T.sl.map(x=>`<option value="${x.key}" ${nowMin()>=x.at&&nowMin()<x.end?'selected':''}>${x.name}</option>`).join('')}</select></div>
+   <button type="button" id="medlog">Log it</button></div>
+ </details>`}
+document.addEventListener('click',e=>{const g=e.target.closest('#medcard [data-medgo]');if(g)medStart(g.dataset.medgo)});
+document.addEventListener('change',e=>{if(e.target.id==='medgoal'){const v=parseInt(e.target.value,10);S.med.goal=v>=0?Math.min(600,v):60;commit()}});
+document.addEventListener('click',e=>{
+ if(e.target.id==='medloc'){const m=$('medlocmsg');if(!navigator.geolocation){m.textContent='Location isn’t available here.';return}m.textContent='Finding you…';
+  navigator.geolocation.getCurrentPosition(p=>{S.med.loc={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};commit();toast('Prayer times set for where you are')},()=>{m.textContent='Couldn’t get your location. Times stay estimated.'},{timeout:10000,maximumAge:864e5})}
+ if(e.target.id==='medlog'){const n=parseInt($('medmins').value,10);if(!(n>0)){toast('Enter the minutes');return}medAward(n,$('medslotsel').value,Date.now()-n*60e3,Date.now(),true)}});
+function medAward(mins,slot,st,en,manual){const t=today(),before=medDone(t),xpToday=medLog(t).reduce((a,e)=>a+(e.xp||0),0);
+ const name=(MEDN.find(x=>x[0]===slot)||[,'Extra'])[1];
+ const e=award(Math.max(0,Math.min(mins,90-xpToday)),'mind',`Meditation · ${name} · ${mins} min${manual?'':' of dhikr and stillness'}`,'meditate',{ts:en});
+ e.mins=mins;e.slot=slot;e.st=st;e.en=en;
+ const goal=S.med.goal||0;let msg=`${mins} min logged. ${Math.min(goal,before+mins)} of ${goal} today.`;
+ if(goal&&before<goal&&before+mins>=goal){award(25,'mind','Daily meditation goal met: '+goal+' min','meditate');msg='Goal met! '+(before+mins)+' min today. +25 XP';sfx('big')}else sfx('');
+ commit();toast(msg,()=>{reverse(e);commit()})}
+/* the running sitting is kept outside the save so a reload or a locked phone doesn't lose it */
+const MEDRUN='becomeit.medrun';let med=null,medTick=null;
+const MEDSTEPS=[[0,'Arrive','Sit comfortably and set your intention (niyyah). Say Bismillah. Breathe slowly, in through the nose, out through the mouth.'],
+ [.1,'Istighfar','Astaghfirullah, softly with each out-breath. Let go of what weighs on you from today.'],
+ [.25,'Tasbih','SubhanAllah 33 times, Alhamdulillah 33, Allahu Akbar 34. Tap the circle for each one. Slow is better than fast.'],
+ [.6,'Tafakkur','Reflect: ',''],
+ [.8,'Muraqaba','Quiet awareness. Sit knowing you are seen and cared for. When a thought pulls you away, return with “Allah” on the out-breath.'],
+ [.95,'Close','Make a short dua for yourself and someone you love. Ameen. Carry this calm into the next thing.']];
+const MEDREFL=['one blessing from today you didn’t earn.','something in nature as a sign: the sky, your breath, your heartbeat.','one person you could be kinder to, and how.','what you’re worried about, and hand it over. Do your part, trust the rest.','what you want to become, and the one step that gets you there today.','your health, your mind, the people who love you. Count them.'];
+const medWord=n=>{const k=((n-1)%100)+1;return n<1?'SubhanAllah':k<=33?'SubhanAllah':k<=66?'Alhamdulillah':'Allahu Akbar'};
+function medEl(){if(!med)return 0;return (med.paused?med.pausedAt:Date.now())-med.start-med.pms}
+function medStart(key){if(med){$('medmod').classList.add('on');return}const T=medToday(),x=T.sl.find(s=>s.key===key);
+ const mins=x?.plan||T.per||10;med={key,name:x?x.name:'Extra',plan:mins,start:Date.now(),pms:0,paused:false,n:0,refl:MEDREFL[Math.floor(Math.random()*MEDREFL.length)]};
+ try{localStorage.setItem(MEDRUN,JSON.stringify(med))}catch(e){}medOpen()}
+function medOpen(){$('medh').textContent=`${med.name} sitting · ${med.plan} min`;$('medmod').classList.add('on');clearInterval(medTick);medTick=setInterval(medDraw,500);medDraw()}
+function medSave(){try{localStorage.setItem(MEDRUN,JSON.stringify(med))}catch(e){}}
+function medDraw(){if(!med)return;const el=medEl(),tot=med.plan*60e3,left=Math.max(0,tot-el),f=el/tot;
+ const sec=Math.ceil(left/1e3);$('medclock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ let st=MEDSTEPS[0];for(const x of MEDSTEPS)if(f>=x[0])st=x;
+ $('medphase').textContent=med.paused?'Paused':st[1];const g=st[1]==='Tafakkur'?st[2]+med.refl:st[2];if($('medguide').textContent!==g)$('medguide').textContent=g;
+ $('medn').textContent=med.n;$('medword').textContent=medWord(med.n+1);$('medpause').textContent=med.paused?'Resume':'Pause';
+ if(left<=0&&!med.paused)medEnd(true)}
+function medEnd(full){if(!med)return;const el=medEl(),mins=full?med.plan:Math.round(el/60e3),m=med;clearInterval(medTick);med=null;try{localStorage.removeItem(MEDRUN)}catch(e){}
+ $('medmod').classList.remove('on');
+ if(full){try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}}
+ if(mins<1){toast('Less than a minute, nothing logged');return}
+ medAward(mins,m.key,m.start,Date.now(),false)}
+$('medbead').onclick=()=>{if(!med)return;med.n++;medSave();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}if(med.n%33===0||med.n===100)sfx('');medDraw()};
+$('medpause').onclick=()=>{if(!med)return;if(med.paused){med.pms+=Date.now()-med.pausedAt;med.paused=false}else{med.paused=true;med.pausedAt=Date.now()}medSave();medDraw()};
+$('medfin').onclick=()=>medEnd(false);
+$('medx').onclick=()=>{if(!med)return;const m=med;clearInterval(medTick);med=null;try{localStorage.removeItem(MEDRUN)}catch(e){}$('medmod').classList.remove('on');
+ toast('Sitting cancelled',()=>{med=m;medSave();medOpen()})};
+try{const r=JSON.parse(localStorage.getItem(MEDRUN)||'null');if(r&&r.start&&Date.now()-r.start<6*36e5){med=r;setTimeout(medOpen,300)}}catch(e){}
+
+function render(){[['header',renderHeader],['home',renderHome],['med',renderMed],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['free',renderFree],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
 safe('rollover',()=>rollOver(true));checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
