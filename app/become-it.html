@@ -1141,7 +1141,8 @@ function migrate(s){
   s.board=[{id:'b1',t:'Migrate fpcompanyprofile from Angular v12 to v21',ref:'3242543',pts:3,col:'prog',boss:true,due:'2026-12-30',steps:st.map(t=>({id:uid(),t,done:false}))},
    {id:'b2',t:'Highlight starts or stops at an abbreviation',ref:'3269664',pts:2,col:'done',steps:[]},{id:'b3',t:'Boilerplate, datelines or lead-in lines highlighted',ref:'3269670',pts:2,col:'done',steps:[]},{id:'b4',t:'Table cells highlight the wrong thing',ref:'3269672',pts:2,col:'done',steps:[]}]}
  if(s.free&&window.BI_FREE_SEED)fPrivate(s.free);
- if(s.free&&window.BI_FREE_SEED?.adds)fAdds(s,window.BI_FREE_SEED.adds);
+ /* a bad seed item must never stop the app from loading (a crash here showed a blank page) */
+ if(s.free&&window.BI_FREE_SEED?.adds){try{fAdds(s,window.BI_FREE_SEED.adds)}catch(e){console.warn('free seed skipped',e)}}
  if(!s.free){s.free=freeSeed();for(const q of [{id:'f-am',t:'Freelance morning: inboxes + job hunt',area:'money',xp:20,min:35,rep:'daily',done:'',at:'07:00'},{id:'f-pm',t:'Freelance evening: visibility',area:'money',xp:15,min:15,rep:'daily',done:'',at:'19:30'}])if(!s.quests.some(x=>x.id===q.id))s.quests.push(q)}
  s.v=2;return s;
 }
@@ -2882,7 +2883,8 @@ $('rechar').onclick=openCreate;
 
 /* schedule views: day (any date), week, month */
 const pv={mode:'day',d:''};
-const addD=(d,n)=>{const x=parseD(d);x.setDate(x.getDate()+n);return dstr(x)};
+/* a function declaration so it exists before load-time code (seed merges in migrate) runs */
+function addD(d,n){const x=parseD(d);x.setDate(x.getDate()+n);return dstr(x)}
 const monOf=d=>{const x=parseD(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dstr(x)};
 function workOn(d){if(d===today())return workToday();if(S.off.includes(d))return null;const w=S.work.days[parseD(d).getDay()];return w&&w.on?[toMin(w.s),toMin(w.e)]:null}
 function liftDays(q){const left=Math.max(0,3-liftCount(q));const days=[];for(let d=addD(today(),1);d<addD(weekKey(),7);d=addD(d,1))days.push(d);const pick=[...days.filter((_,i)=>i%2===0),...days.filter((_,i)=>i%2===1)].slice(0,left);return pick}
