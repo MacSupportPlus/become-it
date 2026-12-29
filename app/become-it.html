@@ -335,6 +335,7 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
   <h2 id="todayh">Checklist</h2>
   <p class="sub" id="todaysub"></p>
   <ul class="quests" id="qlist"></ul>
+  <div class="card" id="gigcard" hidden style="margin-top:14px"></div>
   <div class="card" id="fit" style="margin-top:16px"></div>
   <div class="card" id="blesscard" hidden></div>
   <div class="card">
@@ -375,7 +376,7 @@ nav a{min-width:0;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-over
    <div class="pviews" role="tablist" aria-label="Schedule view"><button type="button" data-pv="day" role="tab">Day</button><button type="button" data-pv="week" role="tab">Week</button><button type="button" data-pv="month" role="tab">Month</button></div>
    <div class="pnav"><button type="button" id="pprev" aria-label="Previous">‹</button><b id="plabel"></b><button type="button" id="pnext" aria-label="Next">›</button><button type="button" id="ptoday">Today</button></div>
    <div id="pinfo"></div>
-   <p id="tlsum"></p><ul class="tl" id="tl"></ul><div id="nofit"></div><div id="pother"></div>
+   <p id="tlsum"></p><ul class="tl" id="tl"></ul><div id="nofit"></div><div class="card" id="gigcard2" hidden style="margin-top:14px"></div><div id="pother"></div>
   </div>
   <div class="card">
    <h3 style="margin-bottom:4px">Work board</h3>
@@ -1011,8 +1012,11 @@ $('falist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const F=
  if(b.dataset.ffu){a.hist.fu=Date.now();a.fus=(a.fus||0)+1;a.fu=addD(today(),4);const it=F.daily.find(x=>/follow up/i.test(x.t));if(it&&!fDone(today()).includes(it.id))fCheck(it.id,true);commit();toast(`Follow-up logged. Next check ${dayWord(a.fu)}. If it’s still quiet after that, mark it Lost.`);return}
  if(b.dataset.fe){fEdit=a.id;for(const [id,k] of [['fplat','plat'],['ftitle','title'],['flink','link'],['fclient','client'],['frating','rating'],['fspent','spent'],['fdate','date'],['fprops','props'],['frate','rate'],['fcon','con'],['fstat','st'],['ffu','fu'],['fnext','next'],['fnotes','notes']])$(id).value=a[k]??'';$('fver').checked=!!a.ver;$('faformh').textContent='Edit application';$('fasave').textContent='Save changes';$('facancel').hidden=false;$('faformh').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(b.dataset.fdel){const i=F.apps.indexOf(a);F.apps.splice(i,1);commit();toast('Deleted',()=>{F.apps.splice(i,0,a);commit()})}};
-$('ftodo').onchange=e=>{const r=e.target.closest('[data-ft]');if(!r)return;const x=S.free.todo.find(y=>y.id===r.dataset.ft);if(!x)return;if(e.target.checked){x.done=today();x.lid=award(15,'money','Freelance to-do: '+x.t.slice(0,70),'free').id}else{x.done='';const en=S.log.find(y=>y.id===x.lid);if(en)reverse(en)}commit()};
-$('ftodo').onclick=e=>{const b=e.target.closest('[data-ftx]');if(!b)return;const A=S.free.todo,i=A.findIndex(y=>y.id===b.closest('[data-ft]').dataset.ft);if(i<0)return;const x=A.splice(i,1)[0];commit();toast('Removed',()=>{A.splice(i,0,x);commit()})};
+$('ftodo').onchange=e=>{const r=e.target.closest('[data-ft]');if(!r)return;const x=S.free.todo.find(y=>y.id===r.dataset.ft);if(!x)return;
+ gigSync(S);const lq=S.quests.find(q=>q.fid===x.id);if(lq){if(e.target.checked!==isDone(lq))completeQuest(lq);else render();return}
+ if(e.target.checked){x.done=today();x.lid=award(15,'money','Freelance to-do: '+x.t.slice(0,70),'free').id}else{x.done='';const en=S.log.find(y=>y.id===x.lid);if(en)reverse(en)}commit()};
+$('ftodo').onclick=e=>{const b=e.target.closest('[data-ftx]');if(!b)return;const A=S.free.todo,i=A.findIndex(y=>y.id===b.closest('[data-ft]').dataset.ft);if(i<0)return;const x=A.splice(i,1)[0];
+ const qi=S.quests.findIndex(q=>q.fid===x.id),q=qi>=0?S.quests.splice(qi,1)[0]:null;commit();toast(q?'Removed from Gigs, Home and Plan':'Removed',()=>{A.splice(i,0,x);if(q)S.quests.splice(qi,0,q);commit()})};
 $('ftform').onsubmit=e=>{e.preventDefault();const t=$('ftt').value.trim();if(!t)return;S.free.todo.push({id:uid(),t,done:''});$('ftt').value='';commit()};
 $('fpay').onsubmit=e=>{e.preventDefault();const amt=parseFloat($('fpamt').value);if(!(amt>0))return;const note=$('fpnote').value.trim();S.money.items.push({id:uid(),ts:Date.now(),type:'in',amt,cat:'Freelance',note:'Freelance'+(note?': '+note:''),date:today()});award(20,'money',`Got paid ${money(amt)}${note?' · '+note:''}`,'free');$('fpay').reset();sfx('big');commit();toast(`${money(amt)} logged. ${money(r2(fMonth()))} this month.`)};
 $('fglo').onchange=$('fghi').onchange=()=>{const lo=parseFloat($('fglo').value),hi=parseFloat($('fghi').value);S.free.goal={lo:lo>0?lo:0,hi:hi>0?hi:(lo>0?lo:0)};commit()};
@@ -1115,7 +1119,7 @@ function starter(){
 function migrate(s){
  if(s.paths&&!s.areas){s.areas={};for(const [k,v] of Object.entries(s.paths)){const a=OLDMAP[k]||'mind';s.areas[a]=(s.areas[a]||0)+v}}
  s.areas??={};
- s.bets??={start:0,limit:0,bud:true,items:[]};s.picks??=[];s.med??={goal:60};if(!s.medNames){s.medNames=1;const R={Fajr:'Dawn',Dhuhr:'Midday',Asr:'Afternoon',Maghrib:'Sunset',Isha:'Evening'};(s.log||[]).forEach(e=>{if(e.kind==='meditate'&&e.text)e.text=e.text.replace(/\b(Fajr|Dhuhr|Asr|Maghrib|Isha)\b/g,m=>R[m]).replace('of dhikr and stillness','of breath and stillness')})}
+ s.bets??={start:0,limit:0,bud:true,items:[]};s.picks??=[];s.med??={goal:60};if(!s.gigMatch1&&s.free?.todo){s.gigMatch1=1;const x=s.free.todo.find(y=>y.id==='my98qmm2fjisf'&&!y.done);if(x){x.done='2026-12-29';x.lid='';x.auto='Matched to “Lower Echelon: Merchant Center setup finished”'}}if(!s.medNames){s.medNames=1;const R={Fajr:'Dawn',Dhuhr:'Midday',Asr:'Afternoon',Maghrib:'Sunset',Isha:'Evening'};(s.log||[]).forEach(e=>{if(e.kind==='meditate'&&e.text)e.text=e.text.replace(/\b(Fajr|Dhuhr|Asr|Maghrib|Isha)\b/g,m=>R[m]).replace('of dhikr and stillness','of breath and stillness')})}
  s.books??=[];s.books.forEach(b=>{if(b.done&&b.finXp==null)b.finXp=1});
  for(const q of s.quests){if(!q.area)q.area=OLDMAP[q.path]||'mind';if(!q.rep)q.rep=q.daily?'daily':'once';q.min??=30}
  for(const e of s.log)if(e.path&&!e.area)e.area=OLDMAP[e.path]||e.path;
@@ -1154,7 +1158,28 @@ migrate(S);
 /* ================= saving ================= */
 let docRef=null,remoteReady=false,writing=false,pending=false,wtimer;
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function commit(){checks();S.updated=Date.now();delete S.starter;saveLocal();queueRemote();cloudQueue();render()}
+/* Gigs open to-dos live on Home and in the Plan as linked missions (q.fid = to-do id).
+   One task, one reward: checking it anywhere completes the mission, and the to-do follows. */
+function gigSync(st){const F=st&&st.free;if(!F||!Array.isArray(F.todo)||!Array.isArray(st.quests))return;
+ const ids=new Set(F.todo.map(x=>x.id));
+ for(const x of F.todo){let q=st.quests.find(q=>q.fid===x.id);
+  if(!q&&!x.done){q={id:uid(),t:x.t,area:'money',xp:15,min:30,rep:'once',work:false,done:'',day:today(),tag:'Gigs',fid:x.id};st.quests.push(q);continue}
+  if(!q)continue;
+  if(x.done&&!q.done){q.done=x.done;q.logId=x.lid||''}
+  else if(!x.done&&q.done){x.done=q.done;x.lid=q.logId||''}
+  if(q.t!==x.t)x.t=q.t}
+ st.quests=st.quests.filter(q=>!q.fid||ids.has(q.fid)||q.done)}
+let gigAll=false;
+function renderGigs(){const L=S.quests.filter(q=>q.fid&&!atOf(q)&&(!q.done||q.done===today())),open=L.filter(q=>!q.done),done=L.filter(q=>q.done);
+ const rows=[...open.slice(0,gigAll?999:6),...done].map(q=>`<div class="fck${q.done?' on':''}" data-gq="${esc(q.id)}"><input type="checkbox" id="gq-${esc(q.id)}"${q.done?' checked':''}><label for="gq-${esc(q.id)}">${esc(q.t)}</label><button type="button" class="x" data-gqe="1" aria-label="Edit or schedule" title="Edit or give it a time">✎</button></div>`).join('');
+ const html=`<div class="row" style="align-items:baseline;margin-bottom:2px"><h3 style="flex:1 1 auto;margin:0">Gigs to-dos</h3><span class="sub" style="margin:0;flex:0 0 auto">${open.length} open${done.length?' · '+done.length+' done today':''}</span></div>
+  <p class="sub" style="margin:2px 0 4px">Same list as the Gigs tab: check one here and it’s checked there too (+15 XP once). Tap ✎ to give one a time and it moves onto your plan.</p>${rows}${open.length>6?`<button type="button" data-gqall="1" style="margin-top:8px">${gigAll?'Show fewer':'Show all '+open.length}</button>`:''}`;
+ for(const id of ['gigcard','gigcard2']){const el=$(id);if(!el)continue;el.hidden=!L.length;el.innerHTML=L.length?html:''}}
+for(const id of ['gigcard','gigcard2']){const el=$(id);if(!el)continue;
+ el.addEventListener('change',e=>{const r=e.target.closest('[data-gq]');if(!r)return;const q=S.quests.find(x=>x.id===r.dataset.gq);if(q&&e.target.checked!==isDone(q))completeQuest(q)});
+ el.addEventListener('click',e=>{if(e.target.closest('[data-gqall]')){gigAll=!gigAll;renderGigs();return}const b=e.target.closest('[data-gqe]');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('[data-gq]').dataset.gq);if(q)openEdit(q)})}
+function gigTodoOf(q){return q&&q.fid&&S.free?.todo?.find(x=>x.id===q.fid)}
+function commit(){try{gigSync(S)}catch(e){}checks();S.updated=Date.now();delete S.starter;saveLocal();queueRemote();cloudQueue();render()}
 function queueRemote(){if(!docRef||!remoteReady)return;clearTimeout(wtimer);wtimer=setTimeout(pushRemote,1200)}
 async function pushRemote(){
  if(writing){pending=true;return}
@@ -1393,7 +1418,7 @@ function subtract(ranges,cut){
 function plan(){
  const nm=nowMin(),wake=toMin(S.dayc.wake),sleep=toMin(S.dayc.sleep),work=workToday();
  const start=Math.max(nm,wake);
- const qs=visibleQuests().filter(q=>!q.allday),pid=prio();
+ const qs=visibleQuests().filter(q=>!q.allday&&!(q.fid&&!atOf(q))),pid=prio();
  const cal=S.off.includes(today())?[]:S.cal.filter(c=>c.date===today());
  let meds=[];try{meds=medPlanToday()}catch(e){}
  const blocks=[...todayBlocks(),...cal,...meds].map(b=>[b.s,b.e]);
@@ -1629,7 +1654,7 @@ function renderHeader(){
 function renderHome(){
  const d=new Date(),h=d.getHours(),P=plan(),nm=nowMin();
  const next=P.items.find(i=>(i.k==='m'||i.k==='fixed')&&i.e>nm);
- const qs=visibleQuests(),left=qs.filter(q=>!isDone(q)).length;
+ const qs=visibleQuests().filter(q=>!q.fid||atOf(q)),left=qs.filter(q=>!isDone(q)).length;
  const greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const tip=AREAS[5].tips[hash(today())%3];
  $('brief').innerHTML=`<svg viewBox="0 0 120 120" aria-hidden="true">${mentor('vision',alvl(S.areas.vision||0))}</svg><div><b>Nova’s briefing</b><p>${greet}, ${esc((S.name||'Mac').split(' ')[0])}. ${left?`${left} mission${left>1?'s':''} left today.`:'Everything’s done today.'} ${next?`Next up at ${fmtT(next.s)}: ${esc(next.q.t)}.`:''} ${P.work?`Work ${fmtT(P.work[0])} to ${fmtT(P.work[1])}.`:'No work today.'}${S.comeback===today()?' Welcome back! Challenges pay double XP today.':''}${dow()===1&&!(S.calWeek>=weekKey())?' It’s Monday: upload a screenshot of your week on the Plan tab.':''}${S.off.includes(today())?' You’re off today. Enjoy it.':''}</p><p style="color:var(--mute);font-size:14px">${esc(tip)}</p>${(()=>{const f=S.log.filter(x=>x.after&&(x.feel==='nervous'||x.feel==='dread'));if(f.length<3)return '<p style="color:var(--mute);font-size:14px">Tap Start on a mission to check in on how you feel first.</p>';const ok=f.filter(x=>x.after!=='harder').length;return `<p style="color:var(--gold);font-size:14px">Of ${f.length} tasks you were nervous about, ${ok} went fine or easier than expected.</p>`})()}${glance()}</div>`;
@@ -1656,14 +1681,14 @@ function renderHome(){
  if(!rd)$('recap').onclick=doRecap;
 }
 function completeQuest(q,ts){
- if(isDone(q)){if(q.wdone)q.wdone=q.wdone.filter(d=>d!==today());const e2=S.log.find(x=>x.id===q.logId);if(e2)reverse(e2);const b2=S.log.find(x=>x.id===q.braveId);if(b2)reverse(b2);q.braveId='';q.done='';q.logId='';commit();toast('Mission undone, XP returned');return}
+ if(isDone(q)){if(q.wdone)q.wdone=q.wdone.filter(d=>d!==today());const e2=S.log.find(x=>x.id===q.logId);if(e2)reverse(e2);const b2=S.log.find(x=>x.id===q.braveId);if(b2)reverse(b2);q.braveId='';q.done='';q.logId='';{const x=gigTodoOf(q);if(x){x.done='';x.lid=''}}commit();toast('Mission undone, XP returned');return}
  if(q.wait){clearFu(q);delete q.wait}
  const p=prio()===q.id;const e2=award(q.xp*(p?2:1),q.area,'Mission complete: '+q.t,'quest',ts?{ts}:{});if(p)e2.prio=true;if(q.xp>=100)e2.boss=true;const brave=q.fday===today()&&(q.feel==='nervous'||q.feel==='dread');e2.feel=q.fday===today()?q.feel:'';
  if(brave){const bb=award(q.feel==='dread'?20:10,q.area,'Bravery bonus: did it anyway ('+q.t+')','brave');bb.feel=q.feel;q.braveId=bb.id}
  {const en=ts||Date.now();e2.en=en;e2.plan=q.min;closeSeg(q,en);const sg=q.segs||[];if(sg.length){e2.segs=sg;e2.st=sg[0].st;if(sg.length===1)e2.en=sg[0].en}q.segs=[]}
- q.done=today();q.logId=e2.id;if(q.rep==='week3'){q.wdone=[...(q.wdone||[]).filter(d=>d!==today()&&d>=ymd(-14)),today()]}if(brave)setTimeout(()=>askAfter(q,e2),900);if(q.step){const st=S.board.find(b=>b.id===q.step[0])?.steps.find(x=>x.id===q.step[1]);if(st)st.done=true}sfx(p||q.xp>=100?'big':'');loot();commit();toast('Mission complete',()=>{if(isDone(q))completeQuest(q)},['+ Next step',()=>openFu(q)]);
+ q.done=today();q.logId=e2.id;if(q.rep==='week3'){q.wdone=[...(q.wdone||[]).filter(d=>d!==today()&&d>=ymd(-14)),today()]}if(brave)setTimeout(()=>askAfter(q,e2),900);if(q.step){const st=S.board.find(b=>b.id===q.step[0])?.steps.find(x=>x.id===q.step[1]);if(st)st.done=true}{const x=gigTodoOf(q);if(x){x.done=q.done;x.lid=q.logId}}sfx(p||q.xp>=100?'big':'');loot();commit();toast('Mission complete',()=>{if(isDone(q))completeQuest(q)},['+ Next step',()=>openFu(q)]);
 }
-function delQuest(q){const i=S.quests.indexOf(q);S.quests.splice(i,1);commit();toast('Mission removed',()=>{S.quests.splice(i,0,q);commit()})}
+function delQuest(q){const i=S.quests.indexOf(q),A=S.free?.todo,x=gigTodoOf(q),j=x?A.indexOf(x):-1;S.quests.splice(i,1);if(j>=0)A.splice(j,1);commit();toast(x?'Removed here and from Gigs':'Mission removed',()=>{S.quests.splice(i,0,q);if(j>=0)A.splice(j,0,x);commit()})}
 $('qlist').onclick=e=>{if(!e.target.closest('button')&&e.target.closest('.t')){const q=S.quests.find(x=>x.id===e.target.closest('.q').dataset.id);if(q){openEdit(q);return}}const b=e.target.closest('button');if(!b)return;const q=S.quests.find(x=>x.id===b.closest('.q').dataset.id);if(!q)return;b.dataset.act==='fu'?openFu(q):b.dataset.act==='del'?delQuest(q):b.dataset.act==='start'?openFeel(q):b.dataset.act==='edit'?openEdit(q):completeQuest(q)};
 let editQ=null,eSubs=[];
 $('earea').innerHTML=AREAS.map(a=>`<option value="${a.id}">${a.n} · ${a.m}</option>`).join('');
@@ -2898,7 +2923,7 @@ function deadlinesOn(d){return (S.board||[]).filter(b=>b.due===d&&b.col!=='done'
 function planDay(d){
  const wake=toMin(S.dayc.wake),sleep=toMin(S.dayc.sleep),work=workOn(d),off=S.off.includes(d);
  const cal=off?[]:S.cal.filter(c=>c.date===d),blocks=S.blocks.filter(b=>b.day===d);
- const qsAll=questsOn(d),qs=qsAll.filter(q=>!q.allday),allday=qsAll.filter(q=>q.allday);const fixed=qs.filter(q=>atFor(q,d)).map(q=>[toMin(atFor(q,d)),toMin(atFor(q,d))+q.min]);
+ const qsAll=questsOn(d).filter(q=>!(q.fid&&!atFor(q,d))),qs=qsAll.filter(q=>!q.allday),allday=qsAll.filter(q=>q.allday);const fixed=qs.filter(q=>atFor(q,d)).map(q=>[toMin(atFor(q,d)),toMin(atFor(q,d))+q.min]);
  const busy=[...cal.map(c=>[c.s,c.e]),...blocks.map(b=>[b.s,b.e]),...fixed];
  const personal=subtract([[wake,sleep]],[...(work?[work]:[]),...busy]),workR=work?subtract([work],busy):[];
  const items=[],nofit=[];
@@ -3128,7 +3153,7 @@ $('medx').onclick=()=>{if(!med)return;const m=med;clearInterval(medTick);med=nul
  toast('Sitting cancelled',()=>{med=m;medSave();medOpen()})};
 try{const r=JSON.parse(localStorage.getItem(MEDRUN)||'null');if(r&&r.start&&Date.now()-r.start<6*36e5){if(r.plan>medLen())r.plan=medLen();med=r;setTimeout(medOpen,300)}}catch(e){}
 
-function render(){[['header',renderHeader],['home',renderHome],['med',renderMed],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['free',renderFree],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
+function render(){try{gigSync(S)}catch(e){}[['header',renderHeader],['home',renderHome],['gigs',renderGigs],['med',renderMed],['fit',renderFit],['bless',renderBlessCard],['plan',renderPlan],['learn',renderLearn],['team',renderTeam],['log',renderLog],['taste',renderTaste],['money',renderMoney],['bets',renderBets],['picks',renderPicks],['free',renderFree],['books',renderBooks],['locker',renderLocker]].forEach(([n,f])=>safe(n,f))}
 safe('rollover',()=>rollOver(true));checks();route();render();
 if(S.stravaOk)setTimeout(()=>stravaSync(false),1500);
 if(!S.char)openCreate();
