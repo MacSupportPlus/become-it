@@ -895,6 +895,10 @@ function fAdds(s,A){const F=s.free;F.addKeys??=[];for(const a of A){if(!a.k||F.a
  if(a.kb){F.kb=(F.kb||'').trimEnd()+'\n'+a.kb;continue}
  if(a.prof){F.profiles??=[];const [n,url,login,note]=a.prof;if(!F.profiles.some(p=>p.url===url))F.profiles.push({id:uid(),n,url,login:login||'',note:note||''});continue}
  if(a.m)s.quests.push({id:uid(),t:a.t,area:a.area||'money',xp:a.xp||15,min:a.min||15,rep:'once',day:a.day||'',at:a.at||'',note:a.note||'',work:false,done:''});
+ else if(a.done){/* a to-do finished outside the app: log it like ticking the box (XP + log entry on that day) */
+  const xp=a.xp||15,cr=Math.round(xp/5),ts=parseD(a.done).getTime()+(a.hr??17)*36e5,e={id:uid(),ts,text:'Freelance to-do: '+a.t.slice(0,70),area:'money',xp,cr,kind:'free'};
+  s.log??=[];s.log.push(e);s.log.sort((x,y)=>y.ts-x.ts);s.xp=(s.xp||0)+xp;s.credits=(s.credits||0)+cr;s.areas.money=(s.areas.money||0)+xp;const sk=seasonInfo(new Date(ts)).key;s.season??={};s.season[sk]=(s.season[sk]||0)+xp;
+  F.todo.push({id:uid(),t:a.t,done:a.done,lid:e.id})}
  else F.todo.push({id:uid(),t:a.t,done:''})}}
 /* private setup lives in free-seed.js (only in the Claude version, never in the public repo) */
 function fPrivate(F){const P=window.BI_FREE_SEED;if(!P||F.seeded)return F;F.seeded=1;
